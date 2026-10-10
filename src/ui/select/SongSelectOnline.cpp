@@ -315,7 +315,7 @@ void SongSelect::buildOnlineFilter() {
         });
         x += refresh.node->getContentSize().width + 10 * k;
         auto name = levels::timelyName(timelyType());
-        auto hint = makeText(fmt::format("the current {} level, then the safe: every past one, newest first", name), Weight::Regular, 13 * k);
+        auto hint = makeText(fmt::format("the current {} level, then the safe: every past one, newest first (played like any level)", name), Weight::Regular, 13 * k);
         hint->setColor(theme::LIGHT1);
         hint->setAnchorPoint({0, 0.5f});
         hint->setPosition({x, rowY});
@@ -572,9 +572,11 @@ void SongSelect::rebuildOnlineEntries() {
     // Pages only ever add rows at the end: the panels' entry indices hold.
     m_entries = r.levels;
     if (!timelyMode()) return;
-    // The current level on top (GD's own copy of it, with its daily ID and
-    // progress). The safe's newest is usually the same level: that row is
-    // then the current one, so it doesn't show twice.
+    // The current level on top: GD's own copy of it, with its daily ID and
+    // progress. The safe's levels are plain copies (GD's safe plays them like
+    // any level from search: the server sends no daily numbers with them),
+    // so its newest, the same level, is a row of its own under it: the two
+    // are played as different things.
     bool hadRow = m_timelyRow;
     size_t hadShift = m_timelyShift;
     m_timelyRow = false;
@@ -582,12 +584,8 @@ void SongSelect::rebuildOnlineEntries() {
     if (m_timely.state == timely::State::Ready && m_timely.level) {
         auto current = levels::fromLevel(m_timely.level, false);
         if (current.dailyID <= 0) current.dailyID = m_timely.dailyID;
-        bool same = !m_entries.empty() && m_entries.front().dailyID > 0 && m_entries.front().dailyID == current.dailyID;
-        if (same) m_entries.front() = current;
-        else {
-            m_entries.insert(m_entries.begin(), current);
-            m_timelyShift = 1;
-        }
+        m_entries.insert(m_entries.begin(), current);
+        m_timelyShift = 1;
         m_timelyRow = true;
     }
     if (hadRow != m_timelyRow || hadShift != m_timelyShift) {
