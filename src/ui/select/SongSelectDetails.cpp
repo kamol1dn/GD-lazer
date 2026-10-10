@@ -172,8 +172,9 @@ void SongSelect::updateWedge(bool animate) {
     bool list = pack && pack->list;
     if (e.packHeader) {
         int total = pack ? static_cast<int>(pack->levelIDs.size()) : 0;
-        line.push_back({list ? icon::LAYERS : icon::BOXES,
-                        fmt::format("{}  -  {} level{}", list ? "level list" : "map pack", total, total == 1 ? "" : "s")});
+        bool gauntlet = pack && pack->gauntlet;
+        line.push_back({list ? icon::LAYERS : gauntlet ? icon::DUNGEON : icon::BOXES,
+                        fmt::format("{}  -  {} level{}", list ? "level list" : gauntlet ? "gauntlet" : "map pack", total, total == 1 ? "" : "s")});
     } else {
         line.push_back({icon::MUSIC, e.songArtist.empty() ? e.songTitle : e.songTitle + "  -  " + e.songArtist});
         if (pack) line.push_back({list ? icon::LAYERS : pack->gauntlet ? icon::DUNGEON : icon::BOXES, pack->name});
@@ -449,8 +450,10 @@ void SongSelect::buildDetails(float top, float bottom) {
                 y -= 40 * k;
             }
         } else {
-            auto label = makeWrappedText(fmt::format("from the safe: beating it counts as {} #{}, kept apart from the level on its own",
-                                                     name, levels::timelyNumber(e.dailyID)), 15 * k, maxW, theme::LIGHT1);
+            // GD's own copy of a past daily (played from its page before):
+            // its progress is this daily's, apart from the level on its own.
+            auto label = makeWrappedText(fmt::format("your {} #{} copy: its progress counts for that {}, apart from the level on its own",
+                                                     name, levels::timelyNumber(e.dailyID), name), 15 * k, maxW, theme::LIGHT1);
             add(label, 0, y + 9 * k);
             y -= label->getScaledContentSize().height + 16 * k;
         }
