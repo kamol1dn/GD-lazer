@@ -50,7 +50,7 @@ public:
     void loadCommentsFinished(cocos2d::CCArray* comments, char const* key) override;
     void loadCommentsFailed(char const* key) override;
     void updateUserScoreFinished() override {}
-    void setupPageInfo(gd::string info, char const* key) override;
+    void setupPageInfo(std::string info, char const* key) override;
     // CommentUploadDelegate (GameLevelManager::uploadLevelComment).
     void commentUploadFinished(int parentID) override;
     void commentUploadFailed(int parentID, CommentError error) override;

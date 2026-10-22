@@ -29,7 +29,7 @@ class $modify(LazerTextArea, TextArea) {
         bool known = false;
     };
 
-    void setString(gd::string text) {
+    void setString(std::string text) {
         m_fields->text = text;
         m_fields->known = true;
         TextArea::setString(text);

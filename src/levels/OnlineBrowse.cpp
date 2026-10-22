@@ -238,7 +238,7 @@ namespace {
             }
         }
 
-        void setupPageInfo(gd::string info, char const* key) override {
+        void setupPageInfo(std::string info, char const* key) override {
             std::string k = key ? key : "";
             if (pageKey.empty() || k != pageKey) return;
             // "total:offset:count" (GameLevelManager::createPageInfo). GD sends

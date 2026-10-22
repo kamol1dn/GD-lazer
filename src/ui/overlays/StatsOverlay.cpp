@@ -110,7 +110,7 @@ void StatsOverlay::build() {
     std::array<int, 7> byStars {};  // auto, easy, normal, hard, harder, insane, demon
     std::array<int, 5> byDemon {};  // easy, medium, hard, insane, extreme
     if (auto levels = GameLevelManager::sharedState()->m_onlineLevels) {
-        for (auto [key, object] : CCDictionaryExt<gd::string, CCObject*>(levels)) {
+        for (auto [key, object] : CCDictionaryExt<std::string, CCObject*>(levels)) {
             auto level = typeinfo_cast<GJGameLevel*>(object);
             if (!level || level->m_normalPercent.value() < 100) continue;
             int stars = level->m_stars.value();

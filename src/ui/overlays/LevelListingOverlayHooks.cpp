@@ -103,7 +103,7 @@ class $modify(LazerLevelListing, LevelBrowserLayer) {
         }
     }
 
-    void setupPageInfo(gd::string info, char const* key) {
+    void setupPageInfo(std::string info, char const* key) {
         LevelBrowserLayer::setupPageInfo(info, key);
         auto& f = m_fields;
         if (f->page) f->page->pageInfo(std::string(info), key);

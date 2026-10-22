@@ -228,7 +228,7 @@ namespace {
             notify();
         }
 
-        void setupPageInfo(gd::string info, char const* key) override {
+        void setupPageInfo(std::string info, char const* key) override {
             std::string k = key ? key : "";
             if (listKey.empty() || (k != listKey && !k.empty())) return;
             // "total:offset:count"

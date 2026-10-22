@@ -32,7 +32,7 @@ void CommentsOverlay::reload(bool resetCache) {
     load(0);
 }
 
-void CommentsOverlay::setupPageInfo(gd::string info, char const* key) {
+void CommentsOverlay::setupPageInfo(std::string info, char const* key) {
     if (!key) return;
     // "total:start:count" (GameLevelManager::createPageInfo). GD sends it with
     // the page; whether before or after it, the count lands.

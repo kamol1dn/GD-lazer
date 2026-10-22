@@ -63,7 +63,7 @@ void MusicPlayer::rebuildPlaylist() {
     std::unordered_map<int, size_t> byId;
     std::vector<Track> tracks;
     if (levels) {
-        for (auto [key, object] : CCDictionaryExt<gd::string, CCObject*>(levels)) {
+        for (auto [key, object] : CCDictionaryExt<std::string, CCObject*>(levels)) {
             auto level = typeinfo_cast<GJGameLevel*>(object);
             if (!level) continue;
 
