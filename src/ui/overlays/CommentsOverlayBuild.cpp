@@ -120,7 +120,7 @@ float CommentsOverlay::buildInfo(float y) {
 void CommentsOverlay::openGDPage() {
     // GD's own page for the level: its level info, "original" and other
     // mods' buttons. Marked so the hook (CommentsOverlayHooks.cpp) lets GD show it.
-    auto layer = InfoLayer::create(m_level, nullptr, nullptr);
+    auto layer = InfoLayer::create(m_level, nullptr, nullptr, nullptr);
     if (!layer) return;
     layer->setUserObject("vanilla"_spr, CCBool::create(true));
     layer->show();

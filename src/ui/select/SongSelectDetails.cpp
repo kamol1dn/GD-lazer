@@ -514,7 +514,7 @@ void SongSelect::buildDetails(float top, float bottom) {
         info = LevelTools::getSongObject(level->m_audioTrack);
     }
     m_songCard = {};
-    if (auto widget = info ? CustomSongWidget::create(info, this, false, false, true, level->m_songID <= 0, false, false, 0) : nullptr) {
+    if (auto widget = info ? CustomSongWidget::create(info, this, false, false, true, level->m_songID <= 0, false, false, 0, false, false) : nullptr) {
         widget->updateWithMultiAssets(level->m_songIDs, level->m_sfxIDs, 0);
         // In the scene (so it keeps its download timers) but never drawn or touched.
         widget->setVisible(false);

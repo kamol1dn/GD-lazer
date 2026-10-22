@@ -361,7 +361,7 @@ void SongSelect::updateLoader(float dt) {
                     // Not built (PlayLayer::scene gave nothing back): as before,
                     // build it now, with nothing of the preview left playing.
                     FMODAudioEngine::sharedEngine()->stopAllMusic(true);
-                    CCDirector::get()->replaceScene(CCTransitionFade::create(0.4f, PlayLayer::scene(m_loaderLevel, false, false)));
+                    CCDirector::get()->replaceScene(CCTransitionFade::create(0.4f, PlayLayer::scene(m_loaderLevel, false)));
                     break;
                 }
                 // The level's song is loaded and nothing else plays: it starts
@@ -449,7 +449,7 @@ void SongSelect::loadLevel() {
     }
 
     // Mods hooking PlayLayer::init run now too, not at the push.
-    m_levelScene = PlayLayer::scene(m_loaderLevel, false, false);
+    m_levelScene = PlayLayer::scene(m_loaderLevel, false);
     m_levelLoad = LevelLoad::Loaded;
 
     // PlayLayer::init makes itself GameManager's current level (PlayLayer::get()),
