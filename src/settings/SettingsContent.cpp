@@ -342,7 +342,13 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     lastPageName.clear();
     for (int page : pagesFor(Home::Audio)) addGDPage(page);
     overlay->addSubsection("Songs");
-    overlay->addRow(ButtonRow::create("Song browser", w, k, [gd] { gd->layer()->onSongBrowser(nullptr); }));
+    overlay->addRow(ButtonRow::create("Song browser", w, k, [] {
+        // A drop-down layer, shown like Soundtracks below.
+        auto layer = GJSongBrowser::create();
+        if (!layer) return;
+        CCDirector::get()->getRunningScene()->addChild(layer, 100);
+        layer->showLayer(false);
+    }));
     // GD's own settings open this through OptionsLayer::onSoundtracks, which
     // hides that layer first and crashes when the layer was never shown.
     overlay->addRow(ButtonRow::create("Soundtracks", w, k, [] {
@@ -449,7 +455,8 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
 #ifdef GEODE_IS_DESKTOP
     overlay->beginSection("Input", icon::KEYBOARD);
     overlay->addSubsection("Keyboard");
-    overlay->addRow(ButtonRow::create("Keybindings", w, k, [gd] { gd->layer()->onKeybindings(nullptr); }));
+    // As GD's editor pause menu opens it: no settings popup behind it.
+    overlay->addRow(ButtonRow::create("Keybindings", w, k, [] { KeybindingsLayer::create(nullptr)->show(); }));
 #endif
 
     // --- Other GD pages ---
@@ -459,12 +466,9 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
         lastPageName.clear();
         for (int page : others) addGDPage(page);
         overlay->addSubsection("Parental");
-        overlay->addRow(ButtonRow::create("Parental control", w, k, [gd] {
-#ifdef GEODE_IS_WINDOWS
-            showParentalDialog();
-#else
-            gd->layer()->onParental(nullptr);
-#endif
+        // 2.209 puts these behind its own gate (a sum to solve), so they stay GD's.
+        overlay->addRow(ButtonRow::create("Parental control", w, k, [] {
+            if (auto gate = ParentalGateLayer::create()) gate->show();
         }));
     }
 

@@ -10,7 +10,4 @@ namespace lazer {
 // fix, FPS). PC only: phones have no video options.
 void showGraphicsDialog();
 
-// GD's parental control toggles.
-void showParentalDialog();
-
 } // namespace lazer

@@ -6,14 +6,16 @@
 
 namespace lazer {
 
-// GD's own option toggles, read from a hidden MoreOptionsLayer so the list is
-// always whatever this GD version (and any mods hooking addToggle) provides.
+// GD's own option toggles, read from a hidden GameSettingsLayer (2.209's tabbed
+// options) so the list is always whatever this GD version (and any mods hooking
+// addToggle) provides.
 // Toggling goes through GD's own toggler, so GD's side effects still run.
 class GDOptions {
 public:
     struct Toggle {
         std::string label;
-        std::string key;
+        std::string key; // game variable; empty for the ones GD gives an ID instead
+        int id = -1;
         std::string description;
         int page = 0;
         geode::Ref<CCMenuItemToggler> toggler;
@@ -29,10 +31,10 @@ public:
     // Flips the option exactly as clicking it in GD's options would. Returns the new state.
     bool toggle(Toggle const& t);
 
-    MoreOptionsLayer* layer() const { return m_layer; }
+    GameSettingsLayer* layer() const { return m_layer; }
 
 private:
-    geode::Ref<MoreOptionsLayer> m_layer;
+    geode::Ref<GameSettingsLayer> m_layer;
     std::vector<Toggle> m_toggles;
     std::vector<std::string> m_pageNames;
 };

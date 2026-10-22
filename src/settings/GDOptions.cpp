@@ -1,6 +1,6 @@
 #include "GDOptions.hpp"
 
-#include <Geode/modify/MoreOptionsLayer.hpp>
+#include <Geode/modify/GameSettingsLayer.hpp>
 #include <algorithm>
 #include <unordered_set>
 
@@ -19,12 +19,11 @@ namespace {
     }
 }
 
-class $modify(CaptureMoreOptionsLayer, MoreOptionsLayer) {
-    void addToggle(char const* label, char const* key, char const* description) {
-        // GD counts toggles per page as it adds them; the page they land on is
-        // the one being filled right now.
-        int page = m_pageCount;
-        MoreOptionsLayer::addToggle(label, key, description);
+// 2.209 adds every toggle through here, game-variable ones too (addGVToggle is
+// inlined on Windows and Mac): they come with an ID GD maps back itself.
+class $modify(CaptureGameSettingsLayer, GameSettingsLayer) {
+    void addToggle(char const* label, int id, char const* description, bool disabled) {
+        GameSettingsLayer::addToggle(label, id, description, disabled);
         if (!g_capture) return;
 
         // Find the toggler this call just created.
@@ -41,7 +40,7 @@ class $modify(CaptureMoreOptionsLayer, MoreOptionsLayer) {
         std::string text = label ? label : "";
         std::replace(text.begin(), text.end(), '\n', ' ');
         g_capture->push_back({
-            text, key ? key : "", description ? description : "", page, created,
+            text, "", id, description ? description : "", 0, created,
         });
     }
 };
@@ -50,36 +49,31 @@ GDOptions::GDOptions() {
     std::unordered_set<CCMenuItemToggler*> seen;
     g_capture = &m_toggles;
     g_seen = &seen;
-    m_layer = MoreOptionsLayer::create();
+    // The menu's options, not a level's (that one gets the playing layer).
+    m_layer = GameSettingsLayer::create(nullptr, 0);
     g_capture = nullptr;
     g_seen = nullptr;
     if (!m_layer) return;
 
-    // Page titles: switch the hidden layer through its pages and read the header.
-    int pages = 0;
-    for (auto const& t : m_toggles) pages = std::max(pages, t.page + 1);
-    for (int i = 0; i < pages; i++) {
-        m_layer->goToPage(i);
-        std::string name = m_layer->m_categoryLabel ? m_layer->m_categoryLabel->getString() : "";
-        m_pageNames.push_back(name.empty() ? fmt::format("Page {}", i + 1) : name);
-    }
-    m_layer->goToPage(0);
+    // TODO(2.2091): sort the toggles by GD's tabs. The tab members aren't in the
+    // bindings yet, so for now they all share one page.
+    if (!m_toggles.empty()) m_pageNames.push_back("Game options");
 
     for (auto const& t : m_toggles) {
-        log::debug("GD option: page {} ({}) key {} '{}'", t.page, m_pageNames[t.page], t.key, t.label);
+        log::debug("GD option: id {} '{}'", t.id, t.label);
     }
 }
 
 bool GDOptions::isOn(Toggle const& t) const {
     // The toggler's own state already accounts for options GD shows inverted.
     if (t.toggler) return t.toggler->isToggled();
-    return GameManager::get()->getGameVariable(t.key.c_str());
+    return !t.key.empty() && GameManager::get()->getGameVariable(t.key.c_str());
 }
 
 bool GDOptions::toggle(Toggle const& t) {
     if (t.toggler) {
         t.toggler->activate();
-    } else {
+    } else if (!t.key.empty()) {
         GameManager::get()->toggleGameVariable(t.key.c_str());
     }
     return isOn(t);

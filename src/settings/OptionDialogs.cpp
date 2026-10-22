@@ -10,7 +10,6 @@
 #include "../ui/overlays/SettingsRows.hpp"
 
 #include <Geode/modify/MoreVideoOptionsLayer.hpp>
-#include <Geode/modify/ParentalOptionsLayer.hpp>
 
 #include <algorithm>
 #include <memory>
@@ -89,15 +88,6 @@ namespace {
         return label && label->getString() ? label->getString() : "";
     }
 
-    // Windows GD has no info text for these, so the tooltips are ours.
-    char const* parentalInfo(char const* variable) {
-        std::string_view key = variable ? variable : "";
-        if (key == "0075") return "Hides the comments on levels.";
-        if (key == "0076") return "Hides the comments on player profiles.";
-        if (key == "0077") return "Only featured levels show up when browsing online levels.";
-        return nullptr;
-    }
-
     constexpr float GRAPHICS_WIDTH = 640;
     constexpr int FPS_STEPS[] = {30, 60, 75, 90, 120, 144, 165, 180, 240, 280, 360, 480, 540, 1000};
 }
@@ -106,14 +96,6 @@ class $modify(LazerCaptureMoreVideo, MoreVideoOptionsLayer) {
     void addToggle(char const* label, char const* key, char const* description) {
         MoreVideoOptionsLayer::addToggle(label, key, description);
         captureToggle(this, label, key, description);
-    }
-};
-
-class $modify(LazerCaptureParental, ParentalOptionsLayer) {
-    void addToggle(char const* label, char const* variable, char const* info) {
-        ParentalOptionsLayer::addToggle(label, variable, info);
-        // GD on Windows passes only the label and variable: info is whatever was left in the register.
-        captureToggle(this, label, variable, parentalInfo(variable));
     }
 };
 
@@ -247,31 +229,12 @@ void showGraphicsDialog() {
     Dialog::show(std::move(content));
 }
 
-void showParentalDialog() {
-    if (Dialog::isOpen()) return;
-    auto [layer, toggles] = captureLayer<ParentalOptionsLayer>();
-    if (!layer) return;
-    float k = unitScale();
-    float w = Dialog::listWidth();
-    std::vector<CCNode*> items;
-    for (auto const& toggle : toggles) items.push_back(toggleRow(toggle, w, k));
-
-    Dialog::Content content;
-    content.icon = icon::SHIELD;
-    content.header = "Parental control";
-    content.body = "Limits what this game shows and lets players share.";
-    content.items = std::move(items);
-    content.buttons = {{"Done", Dialog::Kind::Cancel, [layer = layer] {}}};
-    Dialog::show(std::move(content));
-}
-
 } // namespace lazer
 
 #else
 
 namespace lazer {
 void showGraphicsDialog() {}
-void showParentalDialog() {}
 } // namespace lazer
 
 #endif
