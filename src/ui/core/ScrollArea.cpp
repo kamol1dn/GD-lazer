@@ -80,13 +80,14 @@ bool ScrollArea::shownOnScreen() {
     return true;
 }
 
-void ScrollArea::scrollWheel(float y, float) {
-    if (!shownOnScreen() || !containsWorldPoint(geode::cocos::getMousePos())) return;
+bool ScrollArea::scrollWheel(float y, float) {
+    if (!shownOnScreen() || !containsWorldPoint(geode::cocos::getMousePos())) return false;
     volume::markWheelHandled();
     // Positive = scroll down. Cap each event at a few notches so a fast flick
     // (or a free-spinning wheel) can't fling the list to the end.
     float notches = std::clamp(y / UNITS_PER_NOTCH, -3.f, 3.f);
     m_target = std::clamp(m_target + notches * WHEEL_STEP, 0.f, maxScroll());
+    return true;
 }
 
 void ScrollArea::beginDrag() {

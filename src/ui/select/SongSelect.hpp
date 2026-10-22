@@ -83,7 +83,7 @@ public:
     void onExit() override;
     void keyBackClicked() override;
     void keyDown(cocos2d::enumKeyCodes key, double timestamp) override;
-    void scrollWheel(float y, float x) override;
+    bool scrollWheel(float y, float x) override;
     void registerWithTouchDispatcher() override;
     bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent*) override;
     void ccTouchMoved(cocos2d::CCTouch* touch, cocos2d::CCEvent*) override;
@@ -93,7 +93,7 @@ public:
     // CustomSongDelegate (for the embedded song widget).
     void songIDChanged(int) override {}
     int getActiveSongID() override;
-    gd::string getSongFileName() override { return ""; }
+    std::string getSongFileName() override { return ""; }
     LevelSettingsObject* getLevelSettings() override { return nullptr; }
 
     // LeaderboardManagerDelegate.

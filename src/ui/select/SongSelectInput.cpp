@@ -231,17 +231,17 @@ void SongSelect::ccTouchEnded(CCTouch* touch, CCEvent*) {
     select(index);
 }
 
-void SongSelect::scrollWheel(float y, float) {
-    if (m_starting || Dialog::isOpen() || g_overlayOpen) return;
+bool SongSelect::scrollWheel(float y, float) {
+    if (m_starting || Dialog::isOpen() || g_overlayOpen) return false;
     // Left side: the level details; right side: the carousel.
     if (geode::cocos::getMousePos().x < m_win.width - m_rightW) {
-        if (m_details) m_details->scrollWheel(y, 0);
-        return;
+        return m_details && m_details->scrollWheel(y, 0);
     }
     // Positive = down; one notch moves about one and a half panels.
     volume::markWheelHandled();
     float notches = std::clamp(y / 12.f, -3.f, 3.f);
     m_scrollTarget += notches * (m_panelH + m_spacing) * 1.5f;
+    return true;
 }
 
 void SongSelect::keyDown(enumKeyCodes key, double timestamp) {
