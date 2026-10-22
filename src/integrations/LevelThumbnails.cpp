@@ -4,6 +4,7 @@
 #include <Geode/modify/GameManager.hpp>
 #include <Geode/ui/LazySprite.hpp>
 #include <Geode/utils/web.hpp>
+#include <asp/fs.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -51,7 +52,7 @@ namespace {
         return s;
     }
 
-    std::filesystem::path cachePath(int id) {
+    asp::fs::Path cachePath(int id) {
         return Mod::get()->getSaveDir() / "thumbnails" / fmt::format("{}.webp", id);
     }
 
@@ -134,7 +135,7 @@ namespace {
     // `id` keys the cache: level IDs for online levels, negated for RobTop's
     // (their IDs overlap with online ones). Bundled images are never deleted.
     // Runs as a queued load: releases its slot when done.
-    void decode(int id, std::filesystem::path const& path, int generation, bool bundled = false) {
+    void decode(int id, asp::fs::Path const& path, int generation, bool bundled = false) {
         auto sprite = LazySprite::create({1, 1}, false);
         state().decoding[id] = sprite;
         sprite->setLoadCallback([id, path, bundled, generation](Result<> res) {
@@ -146,8 +147,7 @@ namespace {
             CCTexture2D* texture = res && sprite ? sprite->getTexture() : nullptr;
             if (!res) {
                 log::warn("Couldn't decode thumbnail for level {}: {}", id, res.unwrapErr());
-                std::error_code ec;
-                if (!bundled) std::filesystem::remove(path, ec); // corrupt or unsupported: fetch again next time
+                if (!bundled) (void)asp::fs::remove(path); // corrupt or unsupported: fetch again next time
             }
             finish(id, texture, bundled && !texture);
             release(generation);
@@ -186,8 +186,7 @@ void fetch(int levelID, Callback callback, Wanted wanted) {
     enqueue(levelID, [levelID] {
         int generation = state().generation;
         auto path = cachePath(levelID);
-        std::error_code ec;
-        if (std::filesystem::exists(path, ec)) {
+        if (asp::fs::exists(path)) {
             decode(levelID, path, generation);
             return;
         }
@@ -198,8 +197,7 @@ void fetch(int levelID, Callback callback, Wanted wanted) {
             auto res = web::WebRequest().timeout(std::chrono::seconds(15)).getSync(fmt::format(URL, levelID));
             bool saved = false;
             if (res.ok()) {
-                std::error_code ec;
-                std::filesystem::create_directories(path.parent_path(), ec);
+                if (auto parent = path.parent()) (void)asp::fs::createDirAll(*parent);
                 auto written = file::writeBinary(path, res.data());
                 if (!written) log::warn("Couldn't cache thumbnail for level {}: {}", levelID, written.unwrapErr());
                 saved = bool(written);
@@ -233,8 +231,7 @@ void fetchOfficial(int levelID, Callback callback, Wanted wanted) {
     if (!wait(key, std::move(callback), std::move(wanted))) return;
 
     auto path = Mod::get()->getResourcesDir() / fmt::format("level-{}.webp", levelID);
-    std::error_code ec;
-    if (!std::filesystem::exists(path, ec)) {
+    if (!asp::fs::exists(path)) {
         finish(key, nullptr, true);
         return;
     }

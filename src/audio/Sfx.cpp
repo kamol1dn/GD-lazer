@@ -26,7 +26,7 @@ namespace {
         auto it = cache.find(name);
         if (it == cache.end()) {
             auto path = Mod::get()->getResourcesDir() / (std::string(name) + ".ogg");
-            it = cache.emplace(name, utils::string::pathToString(path)).first;
+            it = cache.emplace(name, path.string()).first;
         }
         return it->second;
     }
