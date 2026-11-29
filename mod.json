@@ -218,6 +218,12 @@
 			"description": "Use your saved primary and secondary colors for the large menu cube. Turn off for the original contrast colors. Applies next time the menu loads.",
 			"default": false
 		},
+		"menu-bottom-text": {
+			"type": "bool",
+			"name": "Main menu bottom text",
+			"description": "Show the line along the bottom of the main menu.",
+			"default": true
+		},
 		"background-dim": {
 			"type": "int",
 			"name": "Background dim",

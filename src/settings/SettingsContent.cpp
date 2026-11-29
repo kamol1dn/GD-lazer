@@ -101,6 +101,15 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
         });
     iconColors->setTooltip("Use your saved primary and secondary colors for the large cube. Turn off for the original contrast colors. Applies next time the menu loads.");
     overlay->addRow(iconColors);
+    auto bottomText = ToggleRow::create("Main menu bottom text", w, k,
+        [mod] { return mod->getSettingValue<bool>("menu-bottom-text"); },
+        [mod] {
+            bool value = !mod->getSettingValue<bool>("menu-bottom-text");
+            mod->setSettingValue<bool>("menu-bottom-text", value);
+            return value;
+        });
+    bottomText->setTooltip("The line along the bottom of the main menu.");
+    overlay->addRow(bottomText);
     overlay->addSubsection("Background");
     auto dimRow = SliderRow::create(
         "Background dim", w, k,
