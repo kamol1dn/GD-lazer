@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.7.0
+
+- For Geometry Dash 2.2091 with Geode v6.1.0 (Windows, Mac and Android). Still on GD 2.2081? Stay on v0.6.4: Lazer's updater there will offer this one and then say it doesn't support your game, which is right. From this version on, the updater only offers releases made for your GD and Geode
+- Custom Keybinds is no longer needed (it has no Geode v6 version, and Lazer never used it)
+- GD 2.209's news is a toolbar button: a newspaper next to the music player opens GD's news, with a pink dot while there's news you haven't read (GD's own NEWS globe no longer shows over the menu)
+- GD's gamepad button prompts (A, B, Start...) are hidden while a controller is connected, as they didn't match Lazer's screens; GD's keybinding screens keep theirs. Settings > Input > Controller brings them back
+- The pause menu's options button opens 2.209's new tabbed settings
+- The classic intro is back as an option: osu!'s triangles theme, "welcome to geometry dash" and the logo drawing itself in, instead of Dash ("Classic intro", under "Intro and outro" in Lazer's settings) (thanks vovkoii957-rgb and illegal-acc for asking)
+- Levels show their real length (like 1:06) instead of tiny / short / medium / long / XL when GD knows it; search results don't carry it and keep the name (thanks airalics for asking)
+- The level loading screen has a back button at the bottom left, for touch screens: a tap cancels loading like Escape does (thanks airalics for asking)
+- A setting hides the line along the bottom of the main menu ("Main menu bottom text") (thanks airalics for asking)
+- Fixed: refreshing the daily, weekly or event page showed GD's most downloaded levels instead of the past ones (thanks TheRealAyaqto for the report)
+- Fixed: the icon kit's colour button opening the daily level instead of the colour picker (thanks aurypointone for the report)
+- Fixed: leaving map packs, gauntlets or an online page restarting the menu's song (thanks illegal-acc for the report)
+- Fixed: the account panel leaving its stats and player cubes on screen for a moment as it closed (thanks illegal-acc for the report)
+
 ## v0.6.4
 
 - Scroll to change the volume, like osu!: the mouse wheel turns the music up and down anywhere nothing else scrolls in Lazer's screens, and anywhere outside the editor with Alt held. osu!'s meters slide in at the left while you do (effects, music, interface sounds): scroll over one to change that one; the first notch only shows them. Windows and Mac; off in Audio settings if you'd rather not (thanks phsrp for asking)

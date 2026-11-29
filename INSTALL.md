@@ -19,9 +19,9 @@ Lazer UI is not on Geode's mod index, so you won't find it in Geode's in-game mo
 
 ## What you need
 
-- **Geometry Dash 2.2081**, the current version. Steam on Windows and macOS, Google Play on Android.
-- **Geode 5.10.1 or newer** (a Geode 5 version). Geode is the mod loader; Lazer UI runs on top of it.
-- Two mods Lazer UI needs, both installed from inside Geode's own mod browser: **Image Plus** and **Custom Keybinds**. The steps below cover when to install them.
+- **Geometry Dash 2.2091**, the current version. Steam on Windows and macOS, Google Play on Android. (Still on 2.2081? Use Lazer UI v0.6.4, with Geode 5.)
+- **Geode 6.1.0 or newer** (a Geode 6 version). Geode is the mod loader; Lazer UI runs on top of it.
+- One mod Lazer UI needs, installed from inside Geode's own mod browser: **Image Plus**. The steps below cover when to install it.
 
 iOS isn't supported.
 
@@ -48,12 +48,11 @@ If you already have Geode (you see a Geode button on GD's main menu), skip to st
 3. Run it. It finds your Steam copy of GD by itself; if it doesn't, point it at the folder that contains `GeometryDash.exe`.
 4. Start GD. A Geode loading bar on startup and a Geode button on the main menu mean it worked.
 
-### 2. Install Image Plus and Custom Keybinds
+### 2. Install Image Plus
 
 1. On GD's main menu, press the **Geode** button.
 2. Open the **Download** tab and search for **Image Plus**. Install it.
-3. Search for **Custom Keybinds** and install it.
-4. Restart GD when Geode asks.
+3. Restart GD when Geode asks.
 
 ### 3. Install Lazer UI
 
@@ -83,18 +82,17 @@ Continue with [First start](#first-start).
 
 If you already open GD through the Geode launcher, skip to step 2.
 
-1. You need the full Geometry Dash from Google Play, version 2.2081. Lite isn't supported.
+1. You need the full Geometry Dash from Google Play, version 2.2091. Lite isn't supported.
 2. Go to [geode-sdk.org](https://geode-sdk.org/) on your phone and download the **Geode launcher** app for Android. Your phone will ask you to allow installing apps from your browser: allow it for this install.
 3. Open the Geode launcher and follow its setup. It uses your installed copy of GD.
 4. From now on, **always start GD from the Geode launcher**, not from GD's own icon. Starting it from GD's icon runs it without any mods.
 
-### 2. Install Image Plus and Custom Keybinds
+### 2. Install Image Plus
 
 1. Start GD from the Geode launcher.
 2. On the main menu, tap the **Geode** button.
 3. Open the **Download** tab, search for **Image Plus** and install it.
-4. Search for **Custom Keybinds** and install it.
-5. Restart GD when Geode asks.
+4. Restart GD when Geode asks.
 
 ### 3. Install Lazer UI
 
@@ -137,12 +135,11 @@ If you already have Geode (you see a Geode button on GD's main menu), skip to st
 3. Open it and follow its steps. It finds your Steam copy of GD; if it asks, choose `Geometry Dash.app` in Steam's game folder.
 4. Start GD. A Geode loading bar on startup and a Geode button on the main menu mean it worked.
 
-### 2. Install Image Plus and Custom Keybinds
+### 2. Install Image Plus
 
 1. On GD's main menu, click the **Geode** button.
 2. Open the **Download** tab, search for **Image Plus** and install it.
-3. Search for **Custom Keybinds** and install it.
-4. Restart GD when Geode asks.
+3. Restart GD when Geode asks.
 
 ### 3. Install Lazer UI
 

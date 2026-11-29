@@ -43,7 +43,7 @@ It replaces GD's menus, not its gameplay. GD's own screens and handlers still ru
 
 ## Platforms
 
-Windows, Android and macOS (Apple Silicon and Intel), all for GD 2.2081 and Geode 5.10.1. Installing on each: [INSTALL.md](INSTALL.md). Every Actions run builds all three into one `.geode`. The osu! cursor is Windows-only; phones get tilt parallax instead of the mouse one. On macOS, Lazer's graphics and parental dialogs fall back to GD's own for now.
+Windows, Android and macOS (Apple Silicon and Intel), all for GD 2.2091 and Geode 6.1.0 (v0.6.4 is the last for GD 2.2081). Installing on each: [INSTALL.md](INSTALL.md). Every Actions run builds all three into one `.geode`. The osu! cursor is Windows-only; phones get tilt parallax instead of the mouse one. On macOS, Lazer's graphics and parental dialogs fall back to GD's own for now.
 
 ## Features
 
@@ -109,7 +109,7 @@ None of these are required. The matching extras appear when a mod is installed.
 | Ventilla (`joseii.ventilla`) | Its live radio as the menu's music, with its options in Settings > Audio |
 | Globed (`dankmeme.globed2`) | A proper "multiplayer" toolbar button |
 
-[Image Plus](https://github.com/Prevter/ImagePlus) (`prevter.imageplus`, to decode the WebP thumbnails) and Custom Keybinds (`geode.custom-keybinds`) are required.
+[Image Plus](https://github.com/Prevter/ImagePlus) (`prevter.imageplus`, to decode the WebP thumbnails) is required.
 
 ## How it works
 
