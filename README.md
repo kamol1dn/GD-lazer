@@ -1,7 +1,7 @@
 # Lazer UI
 
 > [!IMPORTANT]
-> I am waiting for Geode to port to the new GD version, once done, I'll port this mod to new sdk and continue development
+> Ported to GD 2.2091 and Geode v6 in v0.7.0 (Windows and Android; Mac is paused for now). Still on GD 2.2081? Use v0.6.4.
 
 > **It is not intended for Geode's official mod index, and never will be.** Please do not submit it there or ask for it to be added.
 >
