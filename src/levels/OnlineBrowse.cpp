@@ -343,7 +343,9 @@ std::vector<packs::Pack>& lists() {
     return Store::get().results.lists;
 }
 
-void open(Request const& request, int page, bool force) {
+void open(Request const& requested, int page, bool force) {
+    // A copy: callers pass the store's own request (a refresh), which the reset below clears.
+    Request request = requested;
     auto& s = Store::get();
     auto& r = s.results;
     bool same = r.request == request && r.firstPage == page && (r.state == State::Loaded || r.state == State::Loading);
