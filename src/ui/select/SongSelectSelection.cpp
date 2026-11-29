@@ -249,6 +249,12 @@ void SongSelect::back() {
             // (RobTop's level IDs aren't online IDs: no thumbnails to look up for them.)
             if (!it->official) track.levels.push_back({it->id, it->name, it->creator});
             MusicPlayer::get().adopt(std::move(track));
+        } else if (auto current = MusicPlayer::get().current(); current && current->path == playing) {
+            // The menu's own song, never swapped for a preview (map packs,
+            // gauntlets and online pages often list no level of it): it
+            // carries on too, instead of the menu starting it again from
+            // where song select took it.
+            MusicPlayer::get().adopt(*current);
         }
     }
     CCDirector::get()->replaceScene(CCTransitionFade::create(0.5f, MenuLayer::scene(false)));
