@@ -320,7 +320,15 @@ void PauseMenu::build() {
     if (level && level->m_levelType == GJLevelType::Editor) {
         extra(icon::PEN, "edit", [layer] { layer->onEdit(nullptr); });
     }
-    extra(icon::GEAR, "options", [layer] { layer->onSettings(nullptr); });
+    // 2.2091 has no binding for GD's options handler: press its button (Node IDs names it).
+    CCNode* options = nullptr;
+    for (auto id : {"settings-button", "options-button"}) {
+        if ((options = layer->getChildByIDRecursive(id))) break;
+    }
+    if (auto item = typeinfo_cast<CCMenuItem*>(options)) {
+        Ref<CCMenuItem> target = item;
+        extra(icon::GEAR, "options", [target] { target->activate(); });
+    }
 }
 
 void PauseMenu::layout() {
