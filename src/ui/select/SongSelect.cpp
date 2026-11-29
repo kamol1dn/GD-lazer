@@ -286,8 +286,11 @@ void SongSelect::buildFilter() {
     // GD's own character filter drops punctuation: allow everything typeable.
     m_search->setCommonFilter(CommonFilter::Any);
     m_search->hideBG();
-    m_search->setTextAlign(TextInputAlign::Left);
+    m_search->setAlignment(Label::Alignment::Left);
     m_search->setScale(inputScale);
+    // Geode v6's input sizes its text to its own defaults, not the box: halve them to fit.
+    m_search->setFontScale(0.3f);
+    m_search->setPlaceholderScale(0.25f);
     m_search->setAnchorPoint({0, 0.5f});
     m_search->setPosition({left + 30 * k + 38 * k, searchY});
     m_search->setCallback([this](std::string const& text) {

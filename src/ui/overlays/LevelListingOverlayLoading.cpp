@@ -213,7 +213,7 @@ void LevelListingOverlay::openItem(CCObject* item) {
         else if (auto list = typeinfo_cast<GJLevelList*>(item)) scene = LevelListLayer::scene(list);
         if (!scene) return;
         m_leaving = true;
-        if (m_input) m_input->defocus();
+        if (m_input) m_input->unfocus();
         CCDirector::get()->replaceScene(CCTransitionFade::create(0.5f, scene));
         return;
     }
@@ -222,7 +222,7 @@ void LevelListingOverlay::openItem(CCObject* item) {
     if (auto level = typeinfo_cast<GJGameLevel*>(item)) scene = LevelInfoLayer::scene(level, false);
     else if (auto list = typeinfo_cast<GJLevelList*>(item)) scene = LevelListLayer::scene(list);
     if (!scene) return;
-    if (m_input) m_input->defocus();
+    if (m_input) m_input->unfocus();
     CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
 }
 
@@ -230,7 +230,7 @@ void LevelListingOverlay::goBack() {
     // The scene can't change while one fades in: wait for it (#52).
     if (m_leaving || CCDirector::get()->getIsTransitioning()) return;
     m_leaving = true;
-    if (m_input) m_input->defocus();
+    if (m_input) m_input->unfocus();
     sfx::play(sfx::sound::WAVE_POP_OUT);
     backToCreate() = true;
     // GD's creator hub, which the menu hook turns into wherever the player came from.
@@ -319,7 +319,7 @@ GJSearchObject* LevelListingOverlay::onlineSearch() {
 void LevelListingOverlay::createNew() {
     if (m_leaving || !m_owner) return;
     m_leaving = true;
-    if (m_input) m_input->defocus();
+    if (m_input) m_input->unfocus();
     // GD's own: a new level opens on its level page, a new list on its list
     // page, and their back buttons come back here.
     if (m_lists) m_owner->createNewList(nullptr);

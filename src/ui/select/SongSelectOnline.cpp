@@ -237,13 +237,17 @@ void SongSelect::buildOnlineFilter() {
     float inputScale = 0.75f;
     m_pageInput = TextInput::create(boxW / inputScale, "1", "outfit-regular.fnt"_spr);
     m_pageInput->hideBG();
-    m_pageInput->setTextAlign(TextInputAlign::Center);
+    m_pageInput->setAlignment(Label::Alignment::Center);
     m_pageInput->setCommonFilter(CommonFilter::Uint);
     m_pageInput->setMaxCharCount(4);
     m_pageInput->setScale(inputScale);
     m_pageInput->setAnchorPoint({1, 0.5f});
     m_pageInput->setPosition({px, searchY});
-    m_pageInput->setDelegate(this);
+    m_pageInput->setFocusCallback([this](TextInput::FocusState state) {
+        if (state == TextInput::FocusState::Focused) this->textInputOpened(nullptr);
+        else this->textInputClosed(nullptr);
+    });
+    m_pageInput->setEnterCallback([this](std::string const&) { this->enterPressed(nullptr); });
     this->addChild(m_pageInput, 5);
     px -= boxW + 4 * k;
     auto& prev = addIconButton(m_buttons, this, icon::CHEVRON_LEFT, {px - ph * 1.3f, searchY}, ph, TAB,
@@ -266,8 +270,11 @@ void SongSelect::buildOnlineFilter() {
         // GD's own character filter drops punctuation: allow everything typeable.
         m_search->setCommonFilter(CommonFilter::Any);
         m_search->hideBG();
-        m_search->setTextAlign(TextInputAlign::Left);
+        m_search->setAlignment(Label::Alignment::Left);
         m_search->setScale(scale);
+        // Geode v6's input sizes its text to its own defaults, not the box: halve them to fit.
+        m_search->setFontScale(0.3f);
+        m_search->setPlaceholderScale(0.25f);
         m_search->setAnchorPoint({0, 0.5f});
         m_search->setPosition({x0 + 38 * k, searchY});
         m_search->setCallback([this](std::string const& text) {
@@ -786,7 +793,7 @@ void SongSelect::enterPressed(CCTextInputNode*) {
         m_pageCommitted = true;
         commitPageInput();
     }
-    if (m_pageInput) m_pageInput->defocus();
+    if (m_pageInput) m_pageInput->unfocus();
 }
 
 void SongSelect::commitPageInput() {

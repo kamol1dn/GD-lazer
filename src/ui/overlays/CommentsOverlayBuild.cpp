@@ -192,12 +192,12 @@ float CommentsOverlay::buildEditor(float y) {
     // GD's own character filter drops punctuation: allow everything typeable.
     m_input->setCommonFilter(CommonFilter::Any);
     m_input->hideBG();
-    m_input->setTextAlign(TextInputAlign::Left);
+    m_input->setAlignment(Label::Alignment::Left);
     m_input->setScale(scale);
     m_input->setAnchorPoint({0, 0.5f});
     m_input->setPosition({ex + EDITOR_SIDE * k, fieldCy});
     m_input->setMaxCharCount(COMMENT_LIMIT);
-    m_input->setDelegate(this);
+    m_input->setCallback([this](std::string const&) { this->textChanged(nullptr); });
     content->addChild(m_input, 2);
 
     // Footer: the percent toggle on the left, post (or sign in) on the right.
@@ -314,7 +314,7 @@ void CommentsOverlay::updateEditor() {
     if (m_postSpinner) m_postSpinner->setVisible(m_posting);
     if (m_input) {
         bool usable = in && !m_posting;
-        if (!usable) m_input->defocus();
+        if (!usable) m_input->unfocus();
         m_input->setEnabled(usable);
         static std::string const PLACEHOLDERS[] {"type your comment here", "sign in to comment", "posting..."};
         auto const& placeholder = PLACEHOLDERS[!in ? 1 : m_posting ? 2 : 0];

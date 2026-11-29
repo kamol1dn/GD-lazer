@@ -107,13 +107,14 @@ void LevelListingOverlay::buildSearchControl() {
     // GD's own character filter drops punctuation: allow everything typeable.
     m_input->setCommonFilter(CommonFilter::Any);
     m_input->hideBG();
-    m_input->setTextAlign(TextInputAlign::Left);
+    m_input->setAlignment(Label::Alignment::Left);
     m_input->setScale(scale);
     m_input->setAnchorPoint({0, 0.5f});
     m_input->setPosition({textX, cy});
     m_input->setMaxCharCount(QUERY_LIMIT);
     if (!m_query.empty()) m_input->setString(m_query);
-    m_input->setDelegate(this);
+    m_input->setCallback([this](std::string const&) { this->textChanged(nullptr); });
+    m_input->setEnterCallback([this](std::string const&) { this->enterPressed(nullptr); });
     m_searchRow->addChild(m_input, 2);
 
     float cross = 26 * k;
@@ -122,7 +123,7 @@ void LevelListingOverlay::buildSearchControl() {
         if (!m_input) return;
         m_input->setString("");
         m_query.clear();
-        m_input->defocus();
+        m_input->unfocus();
         startSearch();
     });
     auto crossIcon = makeIcon(icon::XMARK, 13 * k);
@@ -293,7 +294,7 @@ void LevelListingOverlay::addModButtons() {
         Ref<CCMenuItem> keep = item;
         auto& tab = addTab(m_fixedPills, m_stripHolder, glyph, text, tabH, {m_stripNextX, cy}, {0, 0.5f}, [this, keep] {
             if (m_leaving) return;
-            if (m_input) m_input->defocus();
+            if (m_input) m_input->unfocus();
             keep->activate();
         });
         m_stripNextX += tab.node->getContentSize().width + 10 * k;

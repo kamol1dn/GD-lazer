@@ -183,7 +183,7 @@ void AchievementsOverlay::buildFilters() {
     // GD's own character filter drops punctuation: allow everything typeable.
     m_search->setCommonFilter(CommonFilter::Any);
     m_search->hideBG();
-    m_search->setTextAlign(TextInputAlign::Left);
+    m_search->setAlignment(Label::Alignment::Left);
     m_search->setScale(inputScale);
     m_search->setAnchorPoint({0, 0.5f});
     m_search->setPosition({right - searchW + 10 * m_k, cy});
@@ -495,7 +495,7 @@ void AchievementsOverlay::onUpdate(float dt) {
 bool AchievementsOverlay::ccTouchBegan(CCTouch* touch, CCEvent* e) {
     auto loc = touch->getLocation();
     // Let the search box take its own touches.
-    if (isOpen() && m_search && m_search->getInputNode() && nodeContains(m_search, loc)) return false;
+    if (isOpen() && m_search && nodeContains(m_search, loc)) return false;
     if (!WaveOverlay::ccTouchBegan(touch, e)) return false;
 
     m_pressedChip = nullptr;

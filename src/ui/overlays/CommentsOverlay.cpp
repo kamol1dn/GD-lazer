@@ -235,7 +235,7 @@ bool CommentsOverlay::ccTouchBegan(CCTouch* touch, CCEvent* e) {
     }
     if (!WaveOverlay::ccTouchBegan(touch, e)) return false;
     // A tap anywhere else leaves the box (it only ever sees its own touches).
-    if (m_input) m_input->defocus();
+    if (m_input) m_input->unfocus();
     m_pressed = pillAt(loc);
     m_drag.began(m_scroll, loc);
     return true;

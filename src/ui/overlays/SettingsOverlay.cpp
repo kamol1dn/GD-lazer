@@ -121,7 +121,7 @@ bool SettingsOverlay::init(float topInset) {
     // GD's own character filter drops punctuation: allow everything typeable.
     m_search->setCommonFilter(CommonFilter::Any);
     m_search->hideBG();
-    m_search->setTextAlign(TextInputAlign::Left);
+    m_search->setAlignment(Label::Alignment::Left);
     m_search->setScale(inputScale);
     m_search->setAnchorPoint({0, 0.5f});
     m_search->setPosition({m_sidebarWidth + m_margin + 10 * m_k, y - searchH / 2});
@@ -340,7 +340,7 @@ void SettingsOverlay::close() {
     if (m_hoveredRow) { m_hoveredRow->setHovered(false); m_hoveredRow = nullptr; }
     m_tooltip->setVisible(false);
     // Drop keyboard focus from the search box.
-    m_search->defocus();
+    m_search->unfocus();
 }
 
 bool SettingsOverlay::back() {
@@ -515,7 +515,7 @@ bool SettingsOverlay::ccTouchBegan(CCTouch* touch, CCEvent*) {
     }
 
     // Let the search box take its own touches.
-    if (m_search->getInputNode() && nodeContains(m_search, loc)) return false;
+    if (m_search && nodeContains(m_search, loc)) return false;
 
     m_touchStart = m_lastTouch = loc;
     m_scrollDragging = false;

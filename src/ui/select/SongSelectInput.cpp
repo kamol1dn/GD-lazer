@@ -253,7 +253,7 @@ void SongSelect::keyDown(enumKeyCodes key, double timestamp) {
         if (key == KEY_Enter || key == KEY_NumEnter) {
             m_pageCommitted = true;
             commitPageInput();
-            if (m_pageInput) m_pageInput->defocus();
+            if (m_pageInput) m_pageInput->unfocus();
         }
         return;
     }

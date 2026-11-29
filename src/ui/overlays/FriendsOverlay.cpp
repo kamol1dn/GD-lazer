@@ -100,11 +100,15 @@ bool FriendsOverlay::init(float topInset) {
     m_search = TextInput::create(inputW / k, "player name or user ID", "outfit-regular.fnt"_spr);
     m_search->setCommonFilter(CommonFilter::Any);
     m_search->setMaxCharCount(40);
-    m_search->setTextAlign(TextInputAlign::Left);
+    m_search->setAlignment(Label::Alignment::Left);
     m_search->setScale(k);
     m_search->setAnchorPoint({0, 0.5f});
     m_search->setPosition({m_pad, rowY});
-    m_search->setDelegate(this);
+    // Enter comes through handleKey (it searches).
+    m_search->setFocusCallback([this](TextInput::FocusState state) {
+        if (state == TextInput::FocusState::Focused) this->textInputOpened(nullptr);
+        else this->textInputClosed(nullptr);
+    });
     body()->addChild(m_search);
 
     auto button = [&](std::string const& label, float x, std::function<void()> action) {
@@ -159,7 +163,7 @@ void FriendsOverlay::onOpened() {
 }
 
 void FriendsOverlay::onClosed() {
-    m_search->defocus();
+    m_search->unfocus();
     detach();
 }
 
@@ -183,7 +187,7 @@ void FriendsOverlay::search() {
         setStatus("type a player's name or user ID first");
         return;
     }
-    m_search->defocus();
+    m_search->unfocus();
     m_query = query;
     m_mode = Mode::Search;
     m_page = 0;
@@ -192,7 +196,7 @@ void FriendsOverlay::search() {
 
 void FriendsOverlay::showFriends() {
     if (m_loading) return;
-    m_search->defocus();
+    m_search->unfocus();
     m_mode = Mode::Friends;
     m_page = 0;
     load();
@@ -402,7 +406,7 @@ void FriendsOverlay::onUpdate(float) {
 bool FriendsOverlay::ccTouchBegan(CCTouch* touch, CCEvent* e) {
     auto loc = touch->getLocation();
     // The search box takes its own touches.
-    if (isOpen() && this->isVisible() && m_search->getInputNode() && nodeContains(m_search, loc)) return false;
+    if (isOpen() && this->isVisible() && nodeContains(m_search, loc)) return false;
     if (!WaveOverlay::ccTouchBegan(touch, e)) return false;
     m_pressed = nullptr;
     if (m_scroll->containsWorldPoint(loc)) {

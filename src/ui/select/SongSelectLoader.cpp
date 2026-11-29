@@ -115,11 +115,11 @@ void SongSelect::play(bool withSong) {
     // the fields. The normal update restores them after loader cancellation.
     m_searchEnabled = false;
     if (m_search) {
-        m_search->defocus();
+        m_search->unfocus();
         m_search->setEnabled(false);
     }
     if (m_pageInput) {
-        m_pageInput->defocus();
+        m_pageInput->unfocus();
         m_pageInput->setEnabled(false);
     }
     m_pressed = nullptr;

@@ -92,7 +92,7 @@ void CommentsOverlay::post() {
     if (text.empty()) return;
     if (text.size() > static_cast<size_t>(COMMENT_LIMIT)) text = text.substr(0, COMMENT_LIMIT);
     m_posting = true;
-    if (m_input) m_input->defocus();
+    if (m_input) m_input->unfocus();
     auto glm = GameLevelManager::sharedState();
     glm->m_commentUploadDelegate = this;
     int percent = m_includePercent ? m_level->m_normalPercent.value() : 0;
