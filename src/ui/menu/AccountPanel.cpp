@@ -32,6 +32,13 @@ namespace {
         return GameStatsManager::sharedState()->getStat(fmt::format("{}", static_cast<int>(key)).c_str());
     }
 
+    // GD's player icon is layers of sprites that don't pass the panel's fade
+    // on by themselves: without this the cubes stayed solid while it closed.
+    void cascadeOpacity(CCNode* node) {
+        if (auto rgba = typeinfo_cast<CCNodeRGBA*>(node)) rgba->setCascadeOpacityEnabled(true);
+        for (auto child : CCArrayExt<CCNode*>(node->getChildren())) cascadeOpacity(child);
+    }
+
     std::string withCommas(long long v) {
         auto s = fmt::format("{}", v);
         for (int i = int(s.size()) - 3; i > 0; i -= 3) s.insert(size_t(i), ",");
@@ -118,6 +125,7 @@ float AccountPanel::buildHeader(float w, float top) {
     p1Tile->setPosition({tileX, tileY});
     m_panel->addChild(p1Tile, 1);
     if (auto p1 = integrations::playerIcon(false, 50 * k)) {
+        cascadeOpacity(p1);
         p1->setPosition({tileX, tileY});
         m_panel->addChild(p1, 2);
     }
@@ -128,6 +136,7 @@ float AccountPanel::buildHeader(float w, float top) {
         p2Tile->setBorder(2 * k, theme::BACKGROUND4);
         p2Tile->setPosition(at);
         m_panel->addChild(p2Tile, 3);
+        cascadeOpacity(p2);
         p2->setPosition(at);
         m_panel->addChild(p2, 4);
     }
@@ -186,7 +195,10 @@ float AccountPanel::buildHeader(float w, float top) {
 float AccountPanel::buildStats(float w, float top) {
     float k = m_k;
     float h = 48 * k;
-    auto strip = CCLayerColor::create(theme::BACKGROUND5, w, h);
+    // A box, not a colour layer: a CCLayerColor ignores the panel's fade
+    // (only its children follow), so it stayed solid while the panel closed.
+    auto strip = RoundedBox::create({w, h}, 0, theme::BACKGROUND5);
+    strip->setAnchorPoint({0, 0});
     strip->setPosition({0, -(top + h)});
     m_panel->addChild(strip);
 
@@ -262,7 +274,8 @@ float AccountPanel::buildItems(float w, float top) {
 
     // Account actions (GD's own, with its confirmations).
     m_itemsTop += 6 * m_k;
-    auto divider = CCLayerColor::create(theme::BACKGROUND6, w - 32 * m_k, 1 * m_k);
+    auto divider = RoundedBox::create({w - 32 * m_k, 1 * m_k}, 0, theme::BACKGROUND6);
+    divider->setAnchorPoint({0, 0});
     divider->setPosition({16 * m_k, -m_itemsTop});
     m_panel->addChild(divider, 1);
     m_itemsTop += 7 * m_k;

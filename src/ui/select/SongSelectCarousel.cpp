@@ -193,7 +193,7 @@ SongSelect::Panel& SongSelect::makePanel(size_t visibleIndex) {
         std::vector<std::pair<char const*, std::string>> info;
         if (e.locked) info.push_back({icon::LOCK, "locked"});
         info.push_back({icon::USER, e.creator});
-        if (!e.platformer) info.push_back({icon::CLOCK, levels::lengthName(e.length)});
+        if (!e.platformer) info.push_back({icon::CLOCK, levels::lengthText(e.length, e.lengthTicks)});
         if (e.coins > 0) info.push_back({icon::COINS, fmt::format("{}/{}", e.coinsCollected, e.coins)});
         if (!e.platformer) info.push_back({e.normalPercent >= 100 ? icon::CHECK : nullptr, fmt::format("{}%", e.normalPercent)});
         else if (e.normalPercent >= 100) info.push_back({icon::CHECK, e.bestTime > 0 ? formatTime(e.bestTime) : "completed"});
@@ -223,7 +223,7 @@ SongSelect::Panel& SongSelect::makePanel(size_t visibleIndex) {
                               : type == GJTimedLevelType::Event ? icon::BOLT : icon::CALENDAR_DAY;
             info.push_back({glyph, fmt::format("{} #{}", levels::timelyName(type), levels::timelyNumber(e.dailyID))});
         }
-        if (!e.platformer) info.push_back({icon::CLOCK, levels::lengthName(e.length)});
+        if (!e.platformer) info.push_back({icon::CLOCK, levels::lengthText(e.length, e.lengthTicks)});
         if (e.coins > 0) info.push_back({icon::COINS, fmt::format("{}/{}", e.coinsCollected, e.coins)});
         if (!e.platformer) info.push_back({e.normalPercent >= 100 ? icon::CHECK : nullptr, fmt::format("{}%", e.normalPercent)});
         else if (e.normalPercent >= 100) info.push_back({icon::CHECK, e.bestTime > 0 ? formatTime(e.bestTime) : "completed"});

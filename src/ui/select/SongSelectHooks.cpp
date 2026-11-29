@@ -75,10 +75,13 @@ class $modify(SongSelectPreloadedLevel, PlayLayer) {
 
 // GD's daily, weekly and event popups (the creator hub's buttons, other
 // mods') open as our pages instead. The page GD made was already wired up as
-// the server's delegate: unhooked before it goes.
+// the server's delegate: unhooked before it goes. On Windows this show() is
+// one function shared by several of GD's popups (the icon kit's colour page,
+// quests, paths, leaderboards and more), so only a real daily page is taken.
 class $modify(SongSelectDailyPage, DailyLevelPage) {
     void show() {
-        if (this->getUserObject("hidden"_spr) || !Mod::get()->getSettingValue<bool>("enabled")) return DailyLevelPage::show();
+        if (!typeinfo_cast<DailyLevelPage*>(static_cast<CCObject*>(this)) || this->getUserObject("hidden"_spr)
+            || !Mod::get()->getSettingValue<bool>("enabled")) return DailyLevelPage::show();
         auto glm = GameLevelManager::sharedState();
         if (glm->m_GJDailyLevelDelegate == this) glm->m_GJDailyLevelDelegate = nullptr;
         if (glm->m_levelDownloadDelegate == this) glm->m_levelDownloadDelegate = nullptr;

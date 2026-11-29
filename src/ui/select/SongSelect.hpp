@@ -233,6 +233,9 @@ protected:
     void buildLoader(levels::Entry const& e);
     void updateLoader(float dt);
     void cancelLoader();
+    // The loader's own back button, bottom left where song select's was: a
+    // tap cancels, like back or Escape (touch screens have neither handy).
+    void addLoaderBack();
     // Builds the level while the loader is up (osu!'s prepareNewPlayer).
     void loadLevel();
     // Drops a level that was built but never entered (cancelled).
@@ -430,6 +433,7 @@ protected:
     cocos2d::CCNode* m_loader = nullptr;
     cocos2d::CCNode* m_loaderMeta = nullptr;
     cocos2d::CCNode* m_spinner = nullptr;
+    std::vector<Button> m_loaderButtons;
     geode::Ref<GJGameLevel> m_loaderLevel;
     bool m_withSong = true;             // the loader also downloads the song
     bool m_downloading = false;         // the loader waits for the level's data and song

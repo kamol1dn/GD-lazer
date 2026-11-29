@@ -220,7 +220,7 @@ void SongSelect::updateWedge(bool animate) {
         }
     } else {
         if (e.stars > 0) stats.push_back({rewardIcon(e), std::to_string(e.stars)});
-        if (!e.platformer) stats.push_back({icon::CLOCK, levels::lengthName(e.length)});
+        if (!e.platformer) stats.push_back({icon::CLOCK, levels::lengthText(e.length, e.lengthTicks)});
         if (e.coins > 0) stats.push_back({icon::COINS, fmt::format("{}/{}", e.coinsCollected, e.coins)});
         if (e.dailyID > 0) {
             auto type = levels::timedTypeOf(e.dailyID);

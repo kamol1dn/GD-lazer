@@ -122,10 +122,20 @@ SongSelect::Button* SongSelect::buttonAt(CCPoint world) {
 
 bool SongSelect::ccTouchBegan(CCTouch* touch, CCEvent*) {
     auto loc = touch->getLocation();
+    // The loader: nothing underneath it reacts (the search box included),
+    // only its back button while it can still be cancelled. (Over GD's level
+    // page the page is an open overlay, under the loader.)
+    if (m_starting) {
+        m_pressed = nullptr;
+        if (m_loaderPhase == LoaderPhase::In) {
+            for (auto& b : m_loaderButtons) {
+                if (hittable(b, loc)) m_pressed = &b;
+            }
+        }
+        return true;
+    }
     // An overlay is open over song select: its own text box may want the touch.
     if (g_overlayOpen) return false;
-    // The loader: nothing underneath it reacts (the search box included).
-    if (m_starting) return true;
     // Let the search field (and the pager's box) take their own touches.
     if (m_search && containsWorld(m_search, loc)) return false;
     if (m_pageInput && containsWorld(m_pageInput, loc)) return false;
@@ -181,6 +191,17 @@ void SongSelect::ccTouchMoved(CCTouch* touch, CCEvent*) {
 
 void SongSelect::ccTouchEnded(CCTouch* touch, CCEvent*) {
     auto loc = touch->getLocation();
+    if (m_starting) {
+        auto pressed = m_pressed;
+        m_pressed = nullptr;
+        m_touchDown = false;
+        m_dragging = false;
+        if (pressed && pressed->action && m_loaderPhase == LoaderPhase::In && hittable(*pressed, loc)) {
+            auto action = pressed->action;
+            action();
+        }
+        return;
+    }
     if (m_barDragging) {
         m_barDragging = false;
         m_touchDown = false;

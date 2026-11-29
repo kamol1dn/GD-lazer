@@ -39,6 +39,7 @@ SongSelect* SongSelect::pageLoader(GJGameLevel* level, std::function<void()> lau
     auto entry = levels::fromLevel(level, false);
     levels::resolve(entry);
     ret->buildLoader(entry);
+    ret->addLoaderBack();
     ret->m_starting = true;
     ret->m_loaderPhase = LoaderPhase::In;
     ret->m_uiAlpha.set(0);
@@ -134,6 +135,7 @@ void SongSelect::play(bool withSong) {
         if (child->getZOrder() >= 0) m_uiRoots.push_back(child);
     }
     buildLoader(e);
+    addLoaderBack();
     m_loaderMs = 0;
     m_loaderPhase = LoaderPhase::In;
     m_uiAlpha.set(1);
@@ -239,7 +241,7 @@ void SongSelect::buildLoader(levels::Entry const& e) {
     // Difficulty: face, name and stars (or moons).
     std::vector<std::pair<char const*, std::string>> diff;
     if (e.stars > 0) diff.push_back({rewardIcon(e), std::to_string(e.stars)});
-    if (!e.platformer) diff.push_back({icon::CLOCK, levels::lengthName(e.length)});
+    if (!e.platformer) diff.push_back({icon::CLOCK, levels::lengthText(e.length, e.lengthTicks)});
     if (e.coins > 0) diff.push_back({icon::COINS, fmt::format("{}/{}", e.coinsCollected, e.coins)});
     auto face = difficultyFace(e, 40 * k);
     auto diffRow = infoRow(diff, 20 * k, {255, 255, 255});
@@ -285,6 +287,17 @@ void SongSelect::setTreeOpacity(CCNode* node, float factor) {
     for (auto child : CCArrayExt<CCNode*>(node->getChildren())) setTreeOpacity(child, factor);
 }
 
+void SongSelect::addLoaderBack() {
+    for (auto& b : m_loaderButtons) b.node->removeFromParent();
+    m_loaderButtons.clear();
+    float k = m_k;
+    float footerH = FOOTER_HEIGHT * k;
+    auto& back = addButton(m_loaderButtons, this, icon::CHEVRON_LEFT, "back", {-12 * k, footerH / 2}, footerH - 10 * k,
+                           PINK, [this] { this->cancelLoader(); }, skewDegrees());
+    back.node->setZOrder(30);
+    setTreeOpacity(back.node, 0);
+}
+
 void SongSelect::cancelLoader() {
     if (!m_starting || m_loaderPhase != LoaderPhase::In) return;
     // Downloads carry on in the background (as from GD's level page).
@@ -295,7 +308,8 @@ void SongSelect::cancelLoader() {
     m_loaderMs = 0;
     // Not built yet: the preview is only fading, bring it back. Built: its
     // slot is the level's now, the preview starts again once the level is dropped.
-    if (m_levelLoad != LevelLoad::Loaded) restorePreview();
+    // (Over GD's level page there's no preview: its own music never stopped.)
+    if (m_levelLoad != LevelLoad::Loaded && !m_pageLaunch) restorePreview();
     m_uiAlpha.to(1, 300, Easing::OutQuint);
     m_loaderAlpha.to(0, 300, Easing::OutQuint);
     m_loaderScale.to(0.7f, 600, Easing::OutQuint);
@@ -378,6 +392,8 @@ void SongSelect::updateLoader(float dt) {
                 for (auto root : m_uiRoots) setTreeOpacity(root, 1);
                 m_loader->removeFromParent();
                 m_loader = m_loaderMeta = m_spinner = nullptr;
+                for (auto& b : m_loaderButtons) b.node->removeFromParent();
+                m_loaderButtons.clear();
                 m_loaderStatus = nullptr;
                 m_loaderFill = nullptr;
                 m_uiRoots.clear();
@@ -386,6 +402,14 @@ void SongSelect::updateLoader(float dt) {
                 m_carousel->setPositionX(0);
                 m_background->setDim(BACKGROUND_DIM);
                 m_starting = false;
+                // Over GD's level page: the loader was all there was, the
+                // page is under it.
+                if (m_pageLaunch) {
+                    m_pageLaunch = nullptr;
+                    Ref<SongSelect> self = this;
+                    Loader::get()->queueInMainThread([self] { self->removeFromParent(); });
+                    return;
+                }
                 // Song select is back and still: a good moment to let go of
                 // the level, if it was built, and to start the preview again.
                 if (m_levelLoad == LevelLoad::Loaded) {
@@ -414,6 +438,7 @@ void SongSelect::updateLoader(float dt) {
         float alpha = m_loaderAlpha.get();
         setTreeOpacity(m_loader, alpha);
         if (m_loaderMeta) setTreeOpacity(m_loaderMeta, alpha * m_metaAlpha.get());
+        for (auto& b : m_loaderButtons) setTreeOpacity(b.node, alpha);
         if (m_spinner) {
             m_spinner->setRotation(m_spinner->getRotation() + animDt * 300.f);
             m_spinner->setScale(m_spinnerScale.get());
