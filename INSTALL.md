@@ -200,7 +200,7 @@ Your GD progress is GD's own save. Lazer UI doesn't touch it, so removing the mo
 
 **The menus still look like normal GD.**
 - Check that Lazer UI is in Geode's mod list and enabled.
-- If Geode lists it with a problem, it's usually a missing dependency: install **Image Plus** and **Custom Keybinds** from Geode's mod browser and restart.
+- If Geode lists it with a problem, it's usually a missing dependency: install **Image Plus** from Geode's mod browser and restart.
 - "Unsupported version" means GD or Geode is older than what Lazer UI needs. Update both.
 - On Android, make sure you started GD from the Geode launcher.
 
