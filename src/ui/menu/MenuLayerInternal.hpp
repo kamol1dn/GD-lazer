@@ -76,6 +76,7 @@ class $modify(LazerMenuLayer, MenuLayer) {
         lazer::NowPlayingOverlay* nowPlaying = nullptr;
         lazer::AccountPanel* account = nullptr;
         lazer::SongTicker* ticker = nullptr;
+        cocos2d::CCNode* newsDot = nullptr; // on the toolbar's news button: GD has unread news
         int backgroundRequest = 0; // newest thumbnail request; older results are dropped
     };
 
@@ -87,6 +88,8 @@ class $modify(LazerMenuLayer, MenuLayer) {
     // The toolbar's buttons (MenuLayerToolbar.cpp).
     static int rightOrder(std::string const& id);
     void collectToolbarButtons();
+    void updateNewsBadge();
+    void refreshNewsDot();
 
     // The overlays (MenuLayerOverlays.cpp).
     void toggleSettings();

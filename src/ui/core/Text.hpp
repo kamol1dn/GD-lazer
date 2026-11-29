@@ -107,6 +107,7 @@ namespace icon {
     constexpr auto TOWER_BROADCAST = "\xEF\x94\x99";// f519
     constexpr auto COINS = "\xEF\x94\x9E";          // f51e
     constexpr auto FILE_IMPORT = "\xEF\x95\xAF";    // f56f
+    constexpr auto NEWSPAPER = "\xEF\x87\xAA";      // f1ea
     constexpr auto STORE = "\xEF\x95\x8E";          // f54e
     constexpr auto SHIRT = "\xEF\x95\x93";          // f553
     constexpr auto AWARD = "\xEF\x95\x99";          // f559

@@ -51,12 +51,26 @@ int LazerMenuLayer::rightOrder(std::string const& id) {
     static std::unordered_map<std::string, int> const order {
         {"achievements-button", 0}, {"stats-button", 1}, {"leaderboards", 2}, {"quests", 3}, {"paths", 4},
         {"daily-chest-button", 10}, {"vault", 11}, {"treasure-room", 12},
-        {"newgrounds-button", 20},
+        {"newgrounds-button", 20}, {"news", 21},
         {"geode.loader/geode-button", 30}, {"dankmeme.globed2/main-menu-button", 31},
     };
     if (id == "friends") return 2;
     auto it = order.find(id);
     return it != order.end() ? it->second : 40;
+}
+
+void LazerMenuLayer::updateNewsBadge() {
+    MenuLayer::updateNewsBadge();
+    refreshNewsDot();
+}
+
+// Unread news: GD's feed has a newer item than the last one opened.
+void LazerMenuLayer::refreshNewsDot() {
+    auto dot = m_fields->newsDot;
+    if (!dot) return;
+    int latest = MusicDownloadManager::sharedState()->m_latestNewsID;
+    int read = GameManager::sharedState()->m_newsLastReadID;
+    dot->setVisible(latest > read);
 }
 
 void LazerMenuLayer::collectToolbarButtons() {
@@ -103,6 +117,28 @@ void LazerMenuLayer::collectToolbarButtons() {
             add(id, {iconNode, tooltip, action});
         }
         menu->setVisible(false);
+    }
+
+    // GD 2.209's news: its button sits on its own at the bottom right. It moves to the
+    // toolbar (pressing GD's hidden one opens its news), with a dot while there's unread news.
+    if (auto item = m_newsButton ? typeinfo_cast<CCMenuItem*>(m_newsButton->getParent()) : nullptr) {
+        item->setVisible(false);
+        auto glyph = lazer::makeIcon(icon::NEWSPAPER, 1);
+        auto size = glyph->getScaledContentSize();
+        auto holder = CCNode::create();
+        holder->setContentSize(size);
+        holder->setAnchorPoint({0.5f, 0.5f});
+        glyph->setPosition(size / 2);
+        holder->addChild(glyph);
+        float d = size.height * 0.34f;
+        auto dot = lazer::RoundedBox::create({d, d}, d / 2, {255, 102, 170, 255});
+        dot->setAnchorPoint({0.5f, 0.5f});
+        dot->setPosition({size.width + d * 0.1f, size.height * 0.85f});
+        holder->addChild(dot);
+        m_fields->newsDot = dot;
+        Ref<CCMenuItem> target = item;
+        add("news", {holder, "news", [target] { target->activate(); }});
+        refreshNewsDot();
     }
 
     // The rest of GD's creator hub.
