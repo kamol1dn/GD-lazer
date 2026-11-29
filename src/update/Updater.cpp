@@ -274,6 +274,8 @@ State state() { return g_state; }
 std::string const& latestVersion() { return g_latest; }
 std::string const& error() { return g_error; }
 
+std::string incompatibility(matjson::Value const& json);
+
 void check(std::function<void()> done) {
     if (g_state == State::Checking || g_state == State::Downloading) return;
     if (g_state == State::Installed) {
@@ -298,6 +300,14 @@ void check(std::function<void()> done) {
         } else {
             latest = parsed.unwrap().toVString();
             state = Mod::get()->getVersion() < parsed.unwrap() ? State::Available : State::UpToDate;
+            // A release for another GD or Geode (a GD update you haven't taken) couldn't
+            // load here: it isn't offered.
+            if (state == State::Available) {
+                if (auto why = incompatibility(json.unwrap()); !why.empty()) {
+                    log::info("{} is out but not for this game: {}", latest, why);
+                    state = State::UpToDate;
+                }
+            }
             // CI publishes the release a few minutes after the version lands on main:
             // until it's there, there's nothing to install yet.
             if (state == State::Available) {
@@ -317,6 +327,31 @@ void check(std::function<void()> done) {
             finishCheck(state, latest, error, done);
         });
     }).detach();
+}
+
+// Why the mod.json on main can't run on this game ("" when it can).
+std::string incompatibility(matjson::Value const& json) {
+#if defined(GEODE_IS_WINDOWS)
+    constexpr auto PLATFORM = "win";
+#elif defined(GEODE_IS_ANDROID)
+    constexpr auto PLATFORM = "android";
+#elif defined(GEODE_IS_MACOS)
+    constexpr auto PLATFORM = "mac";
+#else
+    constexpr auto PLATFORM = "ios";
+#endif
+    auto game = Loader::get()->getGameVersion();
+    if (auto gd = json["gd"][PLATFORM].asString(); gd && gd.unwrap() != "*" && gd.unwrap() != game) {
+        return fmt::format("it's for GD {}, this is {}", gd.unwrap(), game);
+    }
+    if (auto geode = json["geode"].asString()) {
+        auto wanted = VersionInfo::parse(geode.unwrap());
+        auto loader = Loader::get()->getVersion();
+        if (wanted && (wanted.unwrap().getMajor() != loader.getMajor() || loader < wanted.unwrap())) {
+            return fmt::format("it needs Geode {}, this is {}", geode.unwrap(), loader.toVString());
+        }
+    }
+    return "";
 }
 
 void onMenu(CCNode* menu, float delay) {
