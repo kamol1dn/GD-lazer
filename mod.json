@@ -81,6 +81,7 @@
 			"resources/sounds/ui-dialog-cancel-select.ogg",
 			"resources/sounds/ui-dialog-dangerous-tick.ogg",
 			"resources/sounds/ui-dialog-dangerous-select.ogg",
+			"resources/sounds/intro-triangles.ogg",
 			"resources/sounds/intro-seeya.ogg",
 			"resources/levels/level-1.webp",
 			"resources/levels/level-2.webp",
@@ -169,6 +170,12 @@
 			"name": "Intro and outro",
 			"description": "Play an animated intro when the game starts, and a \"see you next time\" outro when you quit.",
 			"default": true
+		},
+		"classic-intro": {
+			"type": "bool",
+			"name": "Classic intro",
+			"description": "The intro from before v0.6.4: osu!'s triangles theme, \"welcome to geometry dash\" and the logo drawing itself in, instead of Dash.",
+			"default": false
 		},
 		"music-player": {
 			"type": "bool",

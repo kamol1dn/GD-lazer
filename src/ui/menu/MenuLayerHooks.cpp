@@ -11,6 +11,7 @@
 #include "../core/Text.hpp"
 #include "../core/Theme.hpp"
 #include "../select/SongSelect.hpp"
+#include "../startup/ClassicIntro.hpp"
 #include "../startup/IntroSequence.hpp"
 #include "SideFlashes.hpp"
 
@@ -220,11 +221,15 @@ bool LazerMenuLayer::init() {
     }
 
     if (intro) {
-        auto sequence = lazer::IntroSequence::create([this] {
+        auto onReveal = [this] {
             // The ticker ran behind the intro: show it again now it can be seen.
             auto& player = lazer::MusicPlayer::get();
             if (m_fields->ticker && player.isActive()) m_fields->ticker->show(player.current());
-        });
+        };
+        // Dash's intro, or the classic one from before v0.6.4 (#71).
+        CCNode* sequence = mod->getSettingValue<bool>("classic-intro")
+            ? static_cast<CCNode*>(lazer::ClassicIntro::create(buttons->logoRadius(), onReveal))
+            : static_cast<CCNode*>(lazer::IntroSequence::create(onReveal));
         sequence->setID("intro"_spr);
         this->addChild(sequence, 1000);
     }

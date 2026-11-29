@@ -155,6 +155,17 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     );
     introRow->setTooltip("Animated intro when the game starts, and an outro when you quit.");
     overlay->addRow(introRow);
+    auto classicRow = ToggleRow::create(
+        "Classic intro", w, k,
+        [mod] { return mod->getSettingValue<bool>("classic-intro"); },
+        [mod] {
+            bool v = !mod->getSettingValue<bool>("classic-intro");
+            mod->setSettingValue<bool>("classic-intro", v);
+            return v;
+        }
+    );
+    classicRow->setTooltip("The intro from before v0.6.4: osu!'s triangles theme, \"welcome to geometry dash\" and the logo drawing itself in, instead of Dash. Plays next time the game starts.");
+    overlay->addRow(classicRow);
 
     overlay->addSubsection("Parallax");
     // Slider 0..1 covers 0%..8%, in steps of 0.5%. Applies live: the menu reads it every frame.

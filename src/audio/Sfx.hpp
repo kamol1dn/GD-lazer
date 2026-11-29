@@ -53,6 +53,8 @@ namespace sound {
 // Outro audio, from osu-resources: the "see you next time" voice line.
 namespace cue {
     inline constexpr char const* SEEYA = "intro-seeya";
+    // The classic intro's theme: the triangles theme's opening, osu!'s voice taken out of its first second.
+    inline constexpr char const* INTRO = "intro-triangles";
 }
 
 // Loads a sound now, so its first play doesn't stall the frame decoding it.
