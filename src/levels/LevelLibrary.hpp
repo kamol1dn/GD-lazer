@@ -26,6 +26,7 @@ struct Entry {
     int coinsCollected = 0;    // see resolve()
     bool coinsVerified = false;
     int length = 0;            // 0 tiny .. 4 XL, 5 platformer
+    int lengthTicks = 0;       // the verified run's length at 240 ticks a second (2.2 levels), 0 unknown
     bool platformer = false;   // rated in moons instead of stars
     int bestTime = 0;          // platformer best time, ms (0 = none)
     int folder = 0;            // GD's saved-level folder (0 = none)
@@ -114,6 +115,10 @@ void deleteLevel(Entry const& entry);
 cocos2d::ccColor3B difficultyColor(int difficulty);
 char const* difficultyName(int difficulty);
 char const* lengthName(int length);
+// The level's length as a time ("1:32") when GD knows it (levels verified in
+// 2.2 or later), else its length name.
+std::string lengthText(int length, int ticks);
+std::string lengthText(GJGameLevel* level);
 
 // Whether the level can go straight to gameplay (level data and song present);
 // otherwise GD's level page downloads what's missing.

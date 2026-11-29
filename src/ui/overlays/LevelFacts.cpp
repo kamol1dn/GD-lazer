@@ -95,7 +95,7 @@ CCNode* difficultyFace(int frame, GJFeatureState state, float size) {
 
 std::string lengthName(GJGameLevel* level) {
     if (level->isPlatformer()) return "platformer";
-    return levels::lengthName(level->m_levelLength);
+    return levels::lengthText(level);
 }
 
 Status levelStatus(GJGameLevel* level) {

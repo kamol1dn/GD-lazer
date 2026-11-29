@@ -241,7 +241,7 @@ void SongSelect::buildLoader(levels::Entry const& e) {
     // Difficulty: face, name and stars (or moons).
     std::vector<std::pair<char const*, std::string>> diff;
     if (e.stars > 0) diff.push_back({rewardIcon(e), std::to_string(e.stars)});
-    if (!e.platformer) diff.push_back({icon::CLOCK, levels::lengthName(e.length)});
+    if (!e.platformer) diff.push_back({icon::CLOCK, levels::lengthText(e.length, e.lengthTicks)});
     if (e.coins > 0) diff.push_back({icon::COINS, fmt::format("{}/{}", e.coinsCollected, e.coins)});
     auto face = difficultyFace(e, 40 * k);
     auto diffRow = infoRow(diff, 20 * k, {255, 255, 255});

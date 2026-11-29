@@ -98,6 +98,7 @@ namespace {
         e.normalPercent = level->m_normalPercent.value();
         e.practicePercent = level->m_practicePercent;
         e.length = level->m_levelLength;
+        e.lengthTicks = level->m_timestamp;
         e.platformer = level->isPlatformer();
         if (e.platformer) e.bestTime = level->m_bestTime;
         if (!official) e.folder = level->m_levelFolder;
@@ -302,6 +303,17 @@ char const* lengthName(int length) {
         case 5: return "plat.";
         default: return "?";
     }
+}
+
+std::string lengthText(int length, int ticks) {
+    if (ticks <= 0 || length == 5) return lengthName(length);
+    int seconds = std::max(1, (ticks + 120) / 240);
+    if (seconds >= 3600) return fmt::format("{}:{:02}:{:02}", seconds / 3600, seconds / 60 % 60, seconds % 60);
+    return fmt::format("{}:{:02}", seconds / 60, seconds % 60);
+}
+
+std::string lengthText(GJGameLevel* level) {
+    return lengthText(level->m_levelLength, level->m_timestamp);
 }
 
 bool readyToPlay(Entry const& entry) {
