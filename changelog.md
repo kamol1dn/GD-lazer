@@ -2,7 +2,7 @@
 
 ## v0.7.0
 
-- For Geometry Dash 2.2091 with Geode v6.1.0 (Windows, Mac and Android). Still on GD 2.2081? Stay on v0.6.4: Lazer's updater there will offer this one and then say it doesn't support your game, which is right. From this version on, the updater only offers releases made for your GD and Geode
+- For Geometry Dash 2.2091 with Geode v6.1.0, on Windows and Android. Mac is paused for now (Geode's 2.2091 support for Mac is still missing parts Lazer uses): Mac players stay on v0.6.4. Still on GD 2.2081? Stay on v0.6.4: Lazer's updater there will offer this one and then say it doesn't support your game, which is right. From this version on, the updater only offers releases made for your GD and Geode
 - Custom Keybinds is no longer needed (it has no Geode v6 version, and Lazer never used it)
 - GD 2.209's news is a toolbar button: a newspaper next to the music player opens GD's news, with a pink dot while there's news you haven't read (GD's own NEWS globe no longer shows over the menu)
 - GD's gamepad button prompts (A, B, Start...) are hidden while a controller is connected, as they didn't match Lazer's screens; GD's keybinding screens keep theirs. Settings > Input > Controller brings them back

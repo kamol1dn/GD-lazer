@@ -43,7 +43,7 @@ It replaces GD's menus, not its gameplay. GD's own screens and handlers still ru
 
 ## Platforms
 
-Windows, Android and macOS (Apple Silicon and Intel), all for GD 2.2091 and Geode 6.1.0 (v0.6.4 is the last for GD 2.2081). Installing on each: [INSTALL.md](INSTALL.md). Every Actions run builds all three into one `.geode`. The osu! cursor is Windows-only; phones get tilt parallax instead of the mouse one. On macOS, Lazer's graphics and parental dialogs fall back to GD's own for now.
+Windows and Android, for GD 2.2091 and Geode 6.1.0. macOS is paused from v0.7.0 (Geode's 2.2091 Mac bindings are still incomplete): v0.6.4 is the last for Mac and for GD 2.2081. Installing on each: [INSTALL.md](INSTALL.md). Every Actions run builds all three into one `.geode`. The osu! cursor is Windows-only; phones get tilt parallax instead of the mouse one. On macOS, Lazer's graphics and parental dialogs fall back to GD's own for now.
 
 ## Features
 

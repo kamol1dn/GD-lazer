@@ -15,9 +15,7 @@ jobs:
         config:
           - name: Windows
             os: windows-latest
-          - name: macOS
-            os: macos-latest
-            target: MacOS
+          # macOS is paused: GD 2.2091's Mac bindings are still missing functions Lazer uses.
           - name: Android32
             os: ubuntu-latest
             target: Android32

@@ -124,6 +124,8 @@ Continue with [First start](#first-start).
 
 ## macOS
 
+**Paused from v0.7.0:** Lazer UI for GD 2.2091 doesn't run on Mac yet. On Mac, use v0.6.4 with GD 2.2081 and Geode 5.
+
 Lazer UI runs on Apple Silicon and Intel Macs. The osu! cursor and Lazer's graphics and parental dialogs are Windows-only for now: on a Mac you get the normal system cursor and GD's own versions of those dialogs.
 
 ### 1. Install Geode
