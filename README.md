@@ -5,7 +5,7 @@
 >
 > Builds come from this repo's source through GitHub Actions: grab the `.geode` from [Releases](https://github.com/kamol1dn/GD-lazer/releases) or the latest [Actions](https://github.com/kamol1dn/GD-lazer/actions) run. They aren't reviewed by Geode, so install manually and at your own risk.
 >
-> **How to install, step by step for Windows, Android and macOS: [INSTALL.md](INSTALL.md).**
+> **How to install, step by step for Windows and Android: [INSTALL.md](INSTALL.md).**
 
 ## An apology
 
@@ -43,7 +43,7 @@ It replaces GD's menus, not its gameplay. GD's own screens and handlers still ru
 
 ## Platforms
 
-Windows and Android, for GD 2.2091 and Geode 6.1.0. macOS is paused from v0.7.0 (Geode's 2.2091 Mac bindings are still incomplete): v0.6.4 is the last for Mac and for GD 2.2081. Installing on each: [INSTALL.md](INSTALL.md). Every Actions run builds all three into one `.geode`. The osu! cursor is Windows-only; phones get tilt parallax instead of the mouse one. On macOS, Lazer's graphics and parental dialogs fall back to GD's own for now.
+Windows and Android, for GD 2.2091 and Geode 6.1.0. macOS is paused from v0.7.0 (Geode's 2.2091 Mac bindings are still incomplete): v0.6.4 is the last for Mac and for GD 2.2081. Installing on each: [INSTALL.md](INSTALL.md). Every Actions run builds both into one `.geode`. The osu! cursor is Windows-only; phones get tilt parallax instead of the mouse one.
 
 ## Features
 
