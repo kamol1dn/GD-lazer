@@ -97,9 +97,13 @@ class $modify(SongSelectGauntlets, GauntletSelectLayer) {
     }
 };
 
+// The 2.2091 bindings have no Mac address for GauntletLayer::scene yet: there, GD's
+// own gauntlet screens stay GD's (the toolbar's gauntlets still open song select).
+#ifndef GEODE_IS_MACOS
 class $modify(SongSelectGauntlet, GauntletLayer) {
     static CCScene* scene(GauntletType type) {
         if (Mod::get()->getSettingValue<bool>("enabled")) return lazer::SongSelect::gauntletScene(static_cast<int>(type));
         return GauntletLayer::scene(type);
     }
 };
+#endif
