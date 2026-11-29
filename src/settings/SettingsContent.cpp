@@ -452,12 +452,24 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     for (int page : pagesFor(Home::Gameplay)) addGDPage(page);
 
     // --- Input ---
-#ifdef GEODE_IS_DESKTOP
     overlay->beginSection("Input", icon::KEYBOARD);
+#ifdef GEODE_IS_DESKTOP
     overlay->addSubsection("Keyboard");
     // As GD's editor pause menu opens it: no settings popup behind it.
     overlay->addRow(ButtonRow::create("Keybindings", w, k, [] { KeybindingsLayer::create(nullptr)->show(); }));
 #endif
+    overlay->addSubsection("Controller");
+    auto promptsRow = ToggleRow::create(
+        "Hide gamepad button prompts", w, k,
+        [mod] { return mod->getSettingValue<bool>("hide-controller-prompts"); },
+        [mod] {
+            bool v = !mod->getSettingValue<bool>("hide-controller-prompts");
+            mod->setSettingValue<bool>("hide-controller-prompts", v);
+            return v;
+        }
+    );
+    promptsRow->setTooltip("GD's controller glyphs (A, B, Start...) beside buttons while a gamepad is connected. GD's keybinding screens keep them. Applies to screens opened after the change.");
+    overlay->addRow(promptsRow);
 
     // --- Other GD pages ---
     auto others = pagesFor(Home::Other);

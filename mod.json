@@ -301,6 +301,12 @@
 				"mac"
 			]
 		},
+		"hide-controller-prompts": {
+			"type": "bool",
+			"name": "Hide gamepad button prompts",
+			"description": "GD draws its controller button glyphs (A, B, Start...) beside buttons while a gamepad is connected; they don't match Lazer's screens. GD's keybinding screens keep them.",
+			"default": true
+		},
 		"custom-cursor": {
 			"type": "bool",
 			"name": "osu! cursor",
