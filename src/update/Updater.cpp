@@ -185,7 +185,7 @@ namespace {
         std::thread([version, target] {
             // Blocking request on a worker thread (the coroutine web API crashes this MSVC's compiler).
             auto res = web::WebRequest()
-                .timeout(std::chrono::seconds(120))
+                .timeout(asp::Duration::fromSecs(120))
                 .onProgress([](web::WebProgress const& progress) {
                     g_downloaded = progress.downloaded();
                     g_downloadTotal = progress.downloadTotal();
@@ -284,7 +284,7 @@ void check(std::function<void()> done) {
     g_checkedThisSession = true;
 
     std::thread([done = std::move(done)] {
-        auto res = web::WebRequest().timeout(std::chrono::seconds(15)).getSync(MOD_JSON_URL);
+        auto res = web::WebRequest().timeout(asp::Duration::fromSecs(15)).getSync(MOD_JSON_URL);
         State state = State::Failed;
         std::string latest, error, notes;
         if (!res.ok()) {
@@ -301,14 +301,14 @@ void check(std::function<void()> done) {
             // CI publishes the release a few minutes after the version lands on main:
             // until it's there, there's nothing to install yet.
             if (state == State::Available) {
-                auto release = web::WebRequest().timeout(std::chrono::seconds(15)).getSync(fmt::format(RELEASE_API_URL, latest));
+                auto release = web::WebRequest().timeout(asp::Duration::fromSecs(15)).getSync(fmt::format(RELEASE_API_URL, latest));
                 if (release.code() == 404) {
                     log::info("{} is on main but not released yet", latest);
                     state = State::UpToDate;
                 }
             }
             if (state == State::Available) {
-                auto changelog = web::WebRequest().timeout(std::chrono::seconds(15)).getSync(CHANGELOG_URL);
+                auto changelog = web::WebRequest().timeout(asp::Duration::fromSecs(15)).getSync(CHANGELOG_URL);
                 if (auto text = changelog.string(); changelog.ok() && text) notes = notesSince(text.unwrap(), parsed.unwrap());
             }
         }

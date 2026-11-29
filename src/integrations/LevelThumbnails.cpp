@@ -194,7 +194,7 @@ void fetch(int levelID, Callback callback, Wanted wanted) {
         // Download on a worker thread. (Geode's coroutine-based web API crashes
         // this MSVC version's code generator, so use the blocking call instead.)
         std::thread([levelID, path, generation] {
-            auto res = web::WebRequest().timeout(std::chrono::seconds(15)).getSync(fmt::format(URL, levelID));
+            auto res = web::WebRequest().timeout(asp::Duration::fromSecs(15)).getSync(fmt::format(URL, levelID));
             bool saved = false;
             if (res.ok()) {
                 if (auto parent = path.parent()) (void)asp::fs::createDirAll(*parent);
