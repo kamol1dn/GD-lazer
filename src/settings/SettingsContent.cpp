@@ -331,6 +331,17 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
         },
         percent
     ));
+#ifdef GEODE_IS_WINDOWS
+    // osu!'s VolumeSettings: right after the master volume.
+    auto inactiveRow = SliderRow::create(
+        "Master (window inactive)", w, k,
+        [mod] { return mod->getSettingValue<int64_t>("inactive-volume") / 100.f; },
+        [mod](float v) { mod->setSettingValue<int64_t>("inactive-volume", int64_t(std::round(v * 100))); },
+        percent
+    );
+    inactiveRow->setTooltip("While the game's window isn't focused, everything it plays fades down to this share of its volume.");
+    overlay->addRow(inactiveRow);
+#endif
     overlay->addRow(SliderRow::create(
         "Effects", w, k,
         [] { return GameManager::get()->m_sfxVolume; },

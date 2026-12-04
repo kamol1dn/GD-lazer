@@ -303,6 +303,22 @@
 				"ios"
 			]
 		},
+		"inactive-volume": {
+			"type": "int",
+			"name": "Master (window inactive)",
+			"description": "Like osu!: while the game's window isn't focused, everything it plays fades down to this share of its volume, and comes back up when you return. 100 leaves it as it is.",
+			"default": 25,
+			"min": 0,
+			"max": 100,
+			"control": {
+				"slider": true,
+				"arrows": false,
+				"input": true
+			},
+			"platforms": [
+				"win"
+			]
+		},
 		"scroll-volume": {
 			"type": "bool",
 			"name": "Scroll to change volume",
