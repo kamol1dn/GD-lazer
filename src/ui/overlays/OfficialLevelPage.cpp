@@ -93,7 +93,6 @@ namespace {
             addInteractive(playButton);
             for (auto [button, name] : {std::pair{backButton, icon::CHEVRON_LEFT}, std::pair{playButton, icon::PLAY}}) {
                 auto glyph = makeIcon(name, 14 * k);
-                anchorOnGlyph(glyph);
                 glyph->setPosition({24 * k, 21 * k});
                 button->addChild(glyph, 1);
             }

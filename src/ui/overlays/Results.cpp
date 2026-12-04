@@ -183,7 +183,6 @@ namespace {
         this->addChild(eyeMenu, 2);
         float size = FOOTER_HEIGHT * m_k;
         auto eyeIcon = makeIcon(icon::EYE, size * 0.5f);
-        anchorOnGlyph(eyeIcon);
         eyeIcon->setPosition({0, 0});
         m_eye = AnimatedButtonItem::create({size, size}, size / 2, GRAY4, eyeIcon, [this] { this->toggleHidden(); });
         m_eye->setPosition({win.width - 16 * m_k - size / 2, win.height - 16 * m_k - size / 2});

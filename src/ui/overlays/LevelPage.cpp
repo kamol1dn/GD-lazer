@@ -107,7 +107,6 @@ void LevelPage::buildHero() {
     m_hero->addChild(m_thumb, 2);
     m_thumbFallback = makeIcon(icon::IMAGE, 34 * k);
     m_thumbFallback->setColor(theme::rgb(m_scheme.foreground1()));
-    anchorOnGlyph(m_thumbFallback);
     m_thumbFallback->setPosition({m_pad + thumbW / 2, -(top + thumbH / 2)});
     m_thumbFallback->setVisible(false);
     m_hero->addChild(m_thumbFallback, 3);

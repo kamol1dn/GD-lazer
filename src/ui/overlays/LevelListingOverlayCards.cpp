@@ -49,7 +49,6 @@ void LevelListingOverlay::addCard(CCObject* item) {
     // When there's none: what it is.
     auto fallback = makeIcon(local ? (level ? icon::PEN : icon::LIST) : (list ? icon::LAYERS : icon::IMAGE), 24 * k);
     fallback->setColor(theme::rgb(m_scheme.foreground1()));
-    anchorOnGlyph(fallback);
     fallback->setPosition({thumbW / 2, h / 2});
     fallback->setVisible(false);
     root->addChild(fallback, 2);
@@ -326,7 +325,6 @@ void LevelListingOverlay::rebuildFooter() {
             float h = 110 * k;
             auto glyph = makeIcon(icon::TRIANGLE_EXCLAMATION, 26 * k);
             glyph->setColor(theme::rgb(m_scheme.background1()));
-            anchorOnGlyph(glyph);
             glyph->setPosition({W / 2, -(y + 22 * k)});
             m_footer->addChild(glyph);
             auto message = m_cards.empty()
@@ -358,7 +356,6 @@ void LevelListingOverlay::rebuildFooter() {
                 float h = NOT_FOUND_HEIGHT * k;
                 auto glyph = makeIcon(none ? (m_lists ? icon::LIST : icon::PEN) : icon::SEARCH, 44 * k);
                 glyph->setColor(theme::rgb(m_scheme.background1()));
-                anchorOnGlyph(glyph);
                 glyph->setPosition({W / 2, -(y + h / 2 - 20 * k)});
                 m_footer->addChild(glyph);
                 auto label = makeText(text, Weight::Regular, 16 * k);

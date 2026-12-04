@@ -185,7 +185,7 @@ void FormRow::update(float dt) {
         m_hint = makeIcon(icon::CIRCLE_QUESTION, 10 * k);
         m_hint->setColor(theme::CONTENT2);
         auto size = last->getScaledContentSize();
-        m_hint->setPosition({last->getPositionX() + size.width + 10 * k, last->getPositionY() - size.height / 2 + 1 * k});
+        m_hint->setPosition({last->getPositionX() + size.width + 10 * k, last->getPositionY() - size.height / 2});
         m_caption->addChild(m_hint);
     }
 

@@ -338,7 +338,6 @@ CCNode* iconLabel(char const* glyph, std::string const& text, float size) {
 
 AnimatedButtonItem* roundButton(char const* glyph, float size, ccColor4B colour, std::function<void()> action) {
     auto icon = makeIcon(glyph, size * 0.42f);
-    anchorOnGlyph(icon);
     icon->setPosition({0, 0});
     return AnimatedButtonItem::create({size, size}, size / 2, colour, icon, std::move(action));
 }

@@ -123,12 +123,10 @@ namespace icon {
     constexpr auto RADIO = "\xEF\xA3\x97";          // f8d7
 }
 
+// The glyph's drawn shape is centred in the label's box (a glyph's own box
+// isn't: most sit low in their line), also after setString: position it by
+// its box like any node, centred or by an edge beside text.
 cocos2d::CCLabelBMFont* makeIcon(char const* glyph, float size);
-
-// A glyph's box isn't centred on what's drawn (most sit low in their line):
-// moves the label's anchor to the middle of the drawn glyph, so its position
-// is the icon's visual centre. Call again after changing the string.
-void anchorOnGlyph(cocos2d::CCLabelBMFont* label);
 
 // Text wrapped to `maxWidth` (greedy, by words). The node's
 // origin is the block's top-left corner; lines hang below it. Its content

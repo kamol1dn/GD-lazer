@@ -124,8 +124,9 @@ void main() {
     // A bitmap-font label drawn from a distance-field atlas: crisp at any scale.
     class SdfLabel : public CCLabelBMFont {
     public:
-        static SdfLabel* create(std::string const& text, char const* font) {
-            auto ret = new SdfLabel();
+        template <class T = SdfLabel>
+        static T* create(std::string const& text, char const* font) {
+            auto ret = new T();
             if (ret->initWithString(text.c_str(), font)) {
                 ret->setShaderProgram(sdfProgram());
                 ret->autorelease();
@@ -155,8 +156,54 @@ void main() {
         }
     };
 
-    CCLabelBMFont* makeLabel(std::string const& text, char const* font, float size) {
-        CCLabelBMFont* label = SdfLabel::create(text, font);
+    // An icon font glyph's box isn't centred on what it draws: Font Awesome's
+    // shapes sit on the baseline, so in a line box they sit low (by about a
+    // tenth of their size), and a few sit off to one side. Like osu!'s
+    // SpriteIcon, the icon label moves its letters so the drawn shape is
+    // centred in its box: wherever the box goes (centred, or anchored by an
+    // edge beside text), the shape is centred there. Kept up on every change
+    // of string.
+    class IconLabel : public SdfLabel {
+    public:
+        using CCLabelBMFont::setString;
+        void setString(char const* text) override {
+            SdfLabel::setString(text);
+            centreInk();
+        }
+        void setString(char const* text, bool update) override {
+            SdfLabel::setString(text, update);
+            centreInk();
+        }
+        void updateLabel() override {
+            SdfLabel::updateLabel();
+            centreInk();
+        }
+
+        void centreInk() {
+            float minX = FLT_MAX, minY = FLT_MAX, maxX = -FLT_MAX, maxY = -FLT_MAX;
+            for (auto letter : CCArrayExt<CCNode*>(this->getChildren())) {
+                // setString keeps the letters of a longer old string around, hidden.
+                if (!letter->isVisible()) continue;
+                // A letter's quad is the glyph's ink padded evenly by the SDF spread.
+                auto box = letter->boundingBox();
+                minX = std::min(minX, box.getMinX());
+                minY = std::min(minY, box.getMinY());
+                maxX = std::max(maxX, box.getMaxX());
+                maxY = std::max(maxY, box.getMaxY());
+            }
+            if (minX > maxX) return;
+            auto size = this->getContentSize();
+            CCPoint shift {size.width / 2 - (minX + maxX) / 2, size.height / 2 - (minY + maxY) / 2};
+            if (std::abs(shift.x) < 0.01f && std::abs(shift.y) < 0.01f) return;
+            for (auto letter : CCArrayExt<CCNode*>(this->getChildren())) {
+                if (letter->isVisible()) letter->setPosition(letter->getPosition() + shift);
+            }
+        }
+    };
+
+    template <class T = SdfLabel>
+    T* makeLabel(std::string const& text, char const* font, float size) {
+        auto label = SdfLabel::create<T>(text, font);
         // Scale by the font's line height rather than the text's bounds, so
         // every label of the same `size` gets the same scale.
         float lineHeight = label->getConfiguration()->m_nCommonHeight / CC_CONTENT_SCALE_FACTOR();
@@ -194,23 +241,9 @@ void useHaloShader(CCLabelBMFont* label) {
 }
 
 CCLabelBMFont* makeIcon(char const* glyph, float size) {
-    return makeLabel(glyph, "icons-sdf.fnt"_spr, size);
-}
-
-void anchorOnGlyph(CCLabelBMFont* label) {
-    float minX = FLT_MAX, minY = FLT_MAX, maxX = -FLT_MAX, maxY = -FLT_MAX;
-    for (auto letter : CCArrayExt<CCNode*>(label->getChildren())) {
-        // setString keeps the letters of a longer old string around, hidden.
-        if (!letter->isVisible()) continue;
-        auto box = letter->boundingBox();
-        minX = std::min(minX, box.getMinX());
-        minY = std::min(minY, box.getMinY());
-        maxX = std::max(maxX, box.getMaxX());
-        maxY = std::max(maxY, box.getMaxY());
-    }
-    auto size = label->getContentSize();
-    if (minX > maxX || size.width <= 0 || size.height <= 0) return;
-    label->setAnchorPoint({(minX + maxX) / 2 / size.width, (minY + maxY) / 2 / size.height});
+    auto label = makeLabel<IconLabel>(glyph, "icons-sdf.fnt"_spr, size);
+    label->centreInk();
+    return label;
 }
 
 // Greedy word wrap using the label's own measurements.

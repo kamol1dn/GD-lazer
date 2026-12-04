@@ -127,7 +127,6 @@ void LevelListingOverlay::buildSearchControl() {
         startSearch();
     });
     auto crossIcon = makeIcon(icon::XMARK, 13 * k);
-    anchorOnGlyph(crossIcon);
     crossIcon->setPosition({cross / 2, cross / 2});
     clear.node->addChild(crossIcon, 1);
     clear.tinted = {crossIcon};
