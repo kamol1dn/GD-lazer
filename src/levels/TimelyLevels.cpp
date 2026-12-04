@@ -7,6 +7,7 @@
 #include <chrono>
 #include <functional>
 #include <string>
+#include <vector>
 
 using namespace geode::prelude;
 
@@ -231,5 +232,28 @@ class $modify(LazerHiddenDailyPage, DailyLevelPage) {
     void registerWithTouchDispatcher() {
         if (this->getUserObject("hidden"_spr)) return;
         DailyLevelPage::registerWithTouchDispatcher();
+    }
+
+    // GD adds what a claim shows to the page itself: a weekly or event
+    // level's chest (RewardUnlockLayer), a daily's orbs and diamonds
+    // (CurrencyRewardLayer). On our hidden page that's out of sight, yet the
+    // chest is a popup: it takes every touch and the back key, and waits for
+    // a tap on a close button nobody can see (#72). Both go over song select
+    // instead, where GD's page would have shown them.
+    void claimLevelReward(DailyLevelNode* node, GJGameLevel* level, CCPoint position) {
+        DailyLevelPage::claimLevelReward(node, level, position);
+        if (!this->getUserObject("hidden"_spr)) return;
+        auto scene = CCDirector::get()->getRunningScene();
+        if (!scene) return;
+        std::vector<Ref<CCNode>> shown;
+        for (auto child : CCArrayExt<CCNode*>(this->getChildren())) {
+            if (typeinfo_cast<RewardUnlockLayer*>(child) || typeinfo_cast<CurrencyRewardLayer*>(child)) shown.emplace_back(child);
+        }
+        for (auto& child : shown) {
+            int z = 105;
+            for (auto other : CCArrayExt<CCNode*>(scene->getChildren())) z = std::max(z, other->getZOrder() + 1);
+            child->removeFromParentAndCleanup(false);
+            scene->addChild(child, z);
+        }
     }
 };
