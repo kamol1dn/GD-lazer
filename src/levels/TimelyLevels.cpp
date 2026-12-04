@@ -17,9 +17,13 @@ namespace {
     // No answer from the server (or the download) by then: say so.
     constexpr double LOADING_TIMEOUT_S = 20.0;
 
+    // While a level is awaited: how often GD's page is checked on.
+    constexpr double NUDGE_EVERY_S = 3.0;
+
     struct Slot {
         Ref<DailyLevelPage> page;
         double loadingSince = -1;
+        double nudgedAt = -1;
     };
     std::array<Slot, 3> g_slots;
 
@@ -83,13 +87,35 @@ namespace {
         page->setVisible(false);
         s.page = page;
         s.loadingSince = now();
+        s.nudgedAt = s.loadingSince;
         log::debug("Timely: made GD's {} page", static_cast<int>(type));
+    }
+
+    void dropPage(Slot& s) {
+        if (!s.page) return;
+        // GD is left with no pointer to it.
+        auto glm = GameLevelManager::sharedState();
+        if (glm->m_GJDailyLevelDelegate == s.page.data()) glm->m_GJDailyLevelDelegate = nullptr;
+        if (glm->m_levelDownloadDelegate == s.page.data()) glm->m_levelDownloadDelegate = nullptr;
+        s.page->removeFromParentAndCleanup(true);
+        s.page = nullptr;
     }
 }
 
 void attach(GJTimedLevelType type, CCNode* host) {
     auto& s = slot(type);
     if (!host) return;
+    auto glm = GameLevelManager::sharedState();
+    if (s.page && !s.page->m_dailyNode) {
+        // A page kept from an earlier visit that has no level. GD makes its
+        // page anew on every open and the page counts on that: only when
+        // it's made does it ask the server, and sign up for the level's
+        // download; later it asks at most once more (when the countdown
+        // runs out). So ours is made anew too, and the server asked again
+        // if the countdown it had is over (or it never had one).
+        dropPage(s);
+        if (secondsLeft(type) <= 0) glm->resetDailyLevelState(type);
+    }
     if (!s.page) makePage(s, type);
     if (!s.page) return;
     auto page = s.page.data();
@@ -99,17 +125,10 @@ void attach(GJTimedLevelType type, CCNode* host) {
     }
     // GD wires a page up as the server's delegate when it's made: another
     // page since (GD's own, or another type's) would have taken over.
-    auto glm = GameLevelManager::sharedState();
     glm->m_GJDailyLevelDelegate = page;
-    if (page->m_dailyNode) {
-        // Back from a play: the node is rebuilt from its level, so what it
-        // shows (the claim button) is current.
-        page->refreshDailyPage();
-    } else if (!page->m_gettingDailyStatus && !page->m_downloadStarted) {
-        // A request another page cut off: asked again.
-        s.loadingSince = now();
-        page->tryGetDailyStatus();
-    }
+    // Back from a play: the node is rebuilt from its level, so what it
+    // shows (the claim button) is current.
+    if (page->m_dailyNode) page->refreshDailyPage();
 }
 
 void detach(GJTimedLevelType type) {
@@ -145,22 +164,42 @@ Status status(GJTimedLevelType type) {
         st.claimable = claim && shown(claim, page);
         st.skippable = node->m_skipButton && shown(node->m_skipButton, page);
         s.loadingSince = -1;
-    } else if (page->m_gettingDailyStatus || page->m_downloadStarted) {
-        st.state = State::Loading;
-        st.downloading = page->m_downloadStarted;
-        if (s.loadingSince < 0) s.loadingSince = now();
-        if (now() - s.loadingSince > LOADING_TIMEOUT_S) st.state = State::Failed;
-    } else if (!glm->hasDailyStateBeenLoaded(type)) {
-        st.state = State::Failed;
-    } else if (st.dailyID > 0 && glm->getSavedDailyLevel(st.dailyID) == nullptr && s.loadingSince >= 0 && now() - s.loadingSince < 2.0) {
-        // Between the status and the download (GD starts it on the next frame).
-        st.state = State::Loading;
-    } else if (st.dailyID > 0 && glm->getSavedDailyLevel(st.dailyID) == nullptr) {
-        st.state = State::Failed;
     } else {
-        // GD has the level but shows no node for it: its reward was claimed
-        // (the box goes once it is), and the next one isn't set yet.
-        st.state = State::Waiting;
+        // No level on GD's page. (Its m_gettingDailyStatus says nothing
+        // here: it's set by the page's one later request and never cleared.)
+        // The server's answer is in once GD knows the current ID.
+        bool answered = st.dailyID > 0 || glm->hasDailyStateBeenLoaded(type);
+        if (answered && !page->m_downloadStarted && GameStatsManager::sharedState()->hasCompletedDailyLevel(st.dailyID)) {
+            // Its reward was claimed (GD's record of a daily as completed
+            // is the claim): GD shows no level then, until the next is set.
+            st.state = State::Waiting;
+            st.completed = true;
+            s.loadingSince = -1;
+        } else {
+            st.state = State::Loading;
+            st.downloading = answered;
+            double t = now();
+            if (s.loadingSince < 0) s.loadingSince = s.nudgedAt = t;
+            if (answered && !page->m_downloadStarted && t - s.nudgedAt > NUDGE_EVERY_S) {
+                // The level is taking a while. GD has one listener for
+                // level downloads, the last who asked for one (a level's
+                // page, song select starting a level), and GD's page only
+                // signs up when it's made: an answer that went elsewhere
+                // left the level saved with nothing shown.
+                s.nudgedAt = t;
+                auto saved = glm->getSavedDailyLevel(st.dailyID);
+                if (saved && !std::string(saved->m_levelString).empty()) {
+                    // GD's own "is it here yet": the node, from the saved level.
+                    page->createNodeIfLoaded();
+                } else if (!glm->m_levelDownloadDelegate) {
+                    // Not here, and nobody is listening: listened for and
+                    // asked for again (GD drops a request already under way).
+                    glm->m_levelDownloadDelegate = page;
+                    glm->downloadLevel(page->m_downloadLevelID, false, 0);
+                }
+            }
+            if (t - s.loadingSince > LOADING_TIMEOUT_S) st.state = State::Failed;
+        }
     }
     st.version = static_cast<unsigned>(st.state) * 7919u
         ^ static_cast<unsigned>(reinterpret_cast<uintptr_t>(st.level)) * 31u
@@ -175,20 +214,16 @@ void refresh(GJTimedLevelType type) {
     auto& s = slot(type);
     if (!s.page) return;
     if (s.page->m_dailyNode) s.page->refreshDailyPage();
-    else if (!s.page->m_gettingDailyStatus && !s.page->m_downloadStarted) {
-        s.loadingSince = now();
-        s.page->tryGetDailyStatus();
-    }
+    // Nothing to rebuild: the server is asked again.
+    else if (!s.page->m_downloadStarted) retry(type);
 }
 
 void retry(GJTimedLevelType type) {
     auto& s = slot(type);
     if (!s.page) return;
-    auto page = s.page.data();
     // GD's page gives up after a failure; a fresh one asks again from the start.
-    auto host = page->getParent();
-    page->removeFromParentAndCleanup(true);
-    s.page = nullptr;
+    Ref<CCNode> host = s.page->getParent();
+    dropPage(s);
     GameLevelManager::sharedState()->resetDailyLevelState(type);
     if (host) attach(type, host);
 }
