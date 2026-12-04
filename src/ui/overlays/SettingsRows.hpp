@@ -25,6 +25,8 @@ public:
     virtual void refresh() {}
 
     std::string const& searchText() const { return m_searchText; }
+    // Extra words search finds the row by (lowercase), e.g. the GD tab it came from.
+    void addKeywords(std::string const& words) { m_searchText += " " + words; }
     std::string const& tooltip() const { return m_tooltip; }
     void setTooltip(std::string t) { m_tooltip = std::move(t); }
 

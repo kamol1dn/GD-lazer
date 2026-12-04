@@ -241,6 +241,9 @@ void SettingsOverlay::finish() {
     float size = SIDEBAR_WIDTH * m_k;
     for (size_t i = 0; i < m_sections.size(); i++) {
         m_sections[i].sidebarButton->setPosition({0, height - size * (i + 1) - 10 * m_k});
+        size_t items = 0;
+        for (auto r : m_sections[i].rows) items += r->kind() == SettingsRow::Kind::Item;
+        log::debug("Settings section '{}': {} rows", m_sections[i].name, items);
     }
     applyFilter("", false); // lays out, leaving out rows that don't apply right now
 }
@@ -310,7 +313,8 @@ void SettingsOverlay::applyFilter(std::string const& queryRaw, bool resetScroll)
             if (match) { anyItem = true; subsectionHasItem = true; }
         }
         closeSubsection();
-        s.visible = anyItem || headerMatch;
+        // A section with nothing to show goes (e.g. one whose GD options weren't found).
+        s.visible = anyItem;
         s.rows.front()->setVisible(s.visible);
     }
     layout();

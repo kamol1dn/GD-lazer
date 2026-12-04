@@ -25,8 +25,25 @@ class $modify(CaptureGameSettingsLayer, GameSettingsLayer) {
     void addToggle(char const* label, int id, char const* description, bool disabled) {
         GameSettingsLayer::addToggle(label, id, description, disabled);
         if (!g_capture) return;
+        record(label, "", id, description, newToggler());
+    }
 
-        // Find the toggler this call just created.
+#ifdef GEODE_IS_ANDROID
+    // A function of its own on Android: if it doesn't go through addToggle
+    // there, take its toggle here so none goes missing.
+    void addGVToggle(char const* label, char const* gameVar, char const* description) {
+        size_t before = g_capture ? g_capture->size() : 0;
+        GameSettingsLayer::addGVToggle(label, gameVar, description);
+        if (!g_capture || g_capture->size() != before) return;
+        std::string key = gameVar ? gameVar : "";
+        int id = -1000; // unknown: lands under "More GD options"
+        if (auto parsed = utils::numFromString<int>(key)) id = *parsed;
+        record(label, key, id, description, newToggler());
+    }
+#endif
+
+    // The toggler the call just created.
+    CCMenuItemToggler* newToggler() {
         std::vector<CCMenuItemToggler*> all;
         collectTogglers(this, all);
         CCMenuItemToggler* created = nullptr;
@@ -36,11 +53,18 @@ class $modify(CaptureGameSettingsLayer, GameSettingsLayer) {
                 created = t;
             }
         }
+        return created;
+    }
+
+    void record(char const* label, std::string key, int id, char const* description, CCMenuItemToggler* toggler) {
         // GD hard-wraps labels for its narrow pages ("Disable Trigger\nOrb Scale").
         std::string text = label ? label : "";
         std::replace(text.begin(), text.end(), '\n', ' ');
+        // The tab buildTabContent is filling (Gameplay, Visual, Practice, Editor, Audio, Other).
+        int tab = m_buildTab;
+        if (tab < 0 || tab >= int(m_tabs.size())) tab = -1;
         g_capture->push_back({
-            text, "", id, description ? description : "", 0, created,
+            text, std::move(key), id, description ? description : "", tab, toggler,
         });
     }
 };
@@ -55,13 +79,17 @@ GDOptions::GDOptions() {
     g_seen = nullptr;
     if (!m_layer) return;
 
-    // TODO(2.2091): sort the toggles by GD's tabs. The tab members aren't in the
-    // bindings yet, so for now they all share one page.
-    if (!m_toggles.empty()) m_pageNames.push_back("Game options");
+    // GD's tab names, indexed by Toggle::page.
+    for (auto const& tab : m_layer->m_tabs) m_pageNames.push_back(tab.m_name);
 
     for (auto const& t : m_toggles) {
-        log::debug("GD option: id {} '{}'", t.id, t.label);
+        log::debug("GD option: id {} '{}' tab {}", t.id, t.label, t.page);
     }
+}
+
+std::string GDOptions::pageName(Toggle const& t) const {
+    if (t.page >= 0 && t.page < int(m_pageNames.size())) return m_pageNames[t.page];
+    return "";
 }
 
 bool GDOptions::isOn(Toggle const& t) const {
