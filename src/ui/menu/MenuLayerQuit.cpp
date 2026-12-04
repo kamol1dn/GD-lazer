@@ -175,6 +175,7 @@ bool LazerMenuLayer::lazerBack() {
     if (m_fields->paths && m_fields->paths->back()) return true;
     if (m_fields->achievements && m_fields->achievements->back()) return true;
     if (m_fields->stats && m_fields->stats->back()) return true;
+    if (m_fields->news && m_fields->news->back()) return true;
     if (m_fields->buttons && m_fields->buttons->back()) return true;
     return false;
 }

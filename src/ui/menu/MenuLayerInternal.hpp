@@ -7,6 +7,7 @@
 #include "../../audio/MusicPlayer.hpp"
 #include "../overlays/AchievementsOverlay.hpp"
 #include "../overlays/LeaderboardsOverlay.hpp"
+#include "../overlays/NewsOverlay.hpp"
 #include "../overlays/PathsOverlay.hpp"
 #include "../overlays/QuestsOverlay.hpp"
 #include "../overlays/SettingsOverlay.hpp"
@@ -73,6 +74,7 @@ class $modify(LazerMenuLayer, MenuLayer) {
         lazer::PathsOverlay* paths = nullptr;
         lazer::AchievementsOverlay* achievements = nullptr;
         lazer::StatsOverlay* stats = nullptr;
+        lazer::NewsOverlay* news = nullptr;
         lazer::NowPlayingOverlay* nowPlaying = nullptr;
         lazer::AccountPanel* account = nullptr;
         lazer::SongTicker* ticker = nullptr;
@@ -101,6 +103,7 @@ class $modify(LazerMenuLayer, MenuLayer) {
     void toggleQuests();
     void toggleAchievements();
     void toggleStats();
+    void toggleNews();
     void closeOverlaysExcept(CCNode* keep);
     bool closeAllOverlays();
     void toggleNowPlaying();

@@ -120,7 +120,7 @@ void LazerMenuLayer::collectToolbarButtons() {
     }
 
     // GD 2.209's news: its button sits on its own at the bottom right. It moves to the
-    // toolbar (pressing GD's hidden one opens its news), with a dot while there's unread news.
+    // toolbar and opens our news overlay, with a dot while there's unread news.
     if (auto item = m_newsButton ? typeinfo_cast<CCMenuItem*>(m_newsButton->getParent()) : nullptr) {
         item->setVisible(false);
         auto glyph = lazer::makeIcon(icon::NEWSPAPER, 1);
@@ -136,8 +136,7 @@ void LazerMenuLayer::collectToolbarButtons() {
         dot->setPosition({size.width + d * 0.1f, size.height * 0.85f});
         holder->addChild(dot);
         m_fields->newsDot = dot;
-        Ref<CCMenuItem> target = item;
-        add("news", {holder, "news", [target] { target->activate(); }});
+        add("news", {holder, "news", [this] { this->toggleNews(); }});
         refreshNewsDot();
     }
 

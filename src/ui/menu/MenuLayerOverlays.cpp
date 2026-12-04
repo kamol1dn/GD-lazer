@@ -1,5 +1,5 @@
-// The menu's overlays: settings, leaderboards, paths, quests, achievements
-// and statistics are full-screen and replace each other, like osu!'s; the
+// The menu's overlays: settings, leaderboards, paths, quests, achievements,
+// statistics and news are full-screen and replace each other, like osu!'s; the
 // daily chests and the music player open over whatever's there.
 
 #include "MenuLayerInternal.hpp"
@@ -118,6 +118,22 @@ void LazerMenuLayer::toggleStats() {
     }
 }
 
+// GD's news, marked read on opening (the toolbar's dot goes with GD's badge).
+void LazerMenuLayer::toggleNews() {
+    auto& news = m_fields->news;
+    if (!news) {
+        news = lazer::NewsOverlay::create(m_fields->toolbar ? m_fields->toolbar->height() : 0, [this] { this->updateNewsBadge(); });
+        news->setID("news"_spr);
+        this->addChild(news, 16);
+    }
+    if (news->isOpen()) {
+        news->close();
+    } else {
+        closeOverlaysExcept(news);
+        news->open();
+    }
+}
+
 // Full-screen overlays replace each other, like osu!'s.
 void LazerMenuLayer::closeOverlaysExcept(CCNode* keep) {
     auto& f = m_fields;
@@ -128,6 +144,7 @@ void LazerMenuLayer::closeOverlaysExcept(CCNode* keep) {
     if (f->paths && f->paths != keep) f->paths->close();
     if (f->achievements && f->achievements != keep) f->achievements->close();
     if (f->stats && f->stats != keep) f->stats->close();
+    if (f->news && f->news != keep) f->news->close();
 }
 
 // Every overlay and popup card. Returns whether any was open.
@@ -147,6 +164,7 @@ bool LazerMenuLayer::closeAllOverlays() {
     closeIf(f->paths);
     closeIf(f->achievements);
     closeIf(f->stats);
+    closeIf(f->news);
     closeIf(f->nowPlaying);
     closeIf(f->account);
     return closed;
