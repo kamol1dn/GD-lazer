@@ -236,6 +236,8 @@ void SongSelect::onEnter() {
 }
 
 void SongSelect::onExit() {
+    // The loader's filters never outlive it.
+    clearMusicEffects();
     if (m_pageLaunch) {
         CCLayer::onExit();
         return;

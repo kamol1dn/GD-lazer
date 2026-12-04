@@ -52,6 +52,8 @@ SongSelect* SongSelect::pageLoader(GJGameLevel* level, std::function<void()> lau
     ret->m_spinnerScale.set(1);
     ret->m_dimTween.set(BACKGROUND_DIM);
     ret->m_dimTween.to(LOADER_DIM, 800, Easing::OutQuint);
+    // GD's page music plays on under the card, muffled.
+    ret->muffleMusic();
     ret->setTouchEnabled(true);
     ret->scheduleUpdate();
     sfx::play(sfx::sound::MENU_PLAY_SELECT);
@@ -150,17 +152,61 @@ void SongSelect::play(bool withSong) {
     dropLevel();
     m_dimTween.set(BACKGROUND_DIM);
     m_dimTween.to(LOADER_DIM, 800, Easing::OutQuint);
-    // The preview fades while the card scales in, and goes before the level is
-    // built: GD loads a level's song into the music slot the preview holds, and
-    // when it's the same song it keeps the preview's stream as the level's
-    // (seeking it to the level's start), so stopping the preview afterwards
-    // would take the level's song with it (silent first attempt).
+    // The preview plays on, muffled, while the card shows (and while anything
+    // downloads); it fades just before the level is built (fadeMusicOut).
     auto engine = FMODAudioEngine::sharedEngine();
     if (engine->isMusicPlaying(0)) {
         g_resume = {std::string(engine->getActiveMusic(0)), engine->getMusicTimeMS(0)};
-        engine->fadeOutMusic(LEVEL_LOAD_AT / 1000.f, 0);
     }
+    muffleMusic();
     if (needsDownloads(e)) startDownloads(e);
+}
+
+// PlayerLoader.contentIn: a low-pass sweeps down to 1 kHz as the card scales
+// in, and a high-pass jumps to 300 Hz and eases off over 1250 ms ("to line up
+// with the appearance of MetadataInfo"). On the music only (TrackMixer).
+void SongSelect::muffleMusic() {
+    clearMusicEffects();
+    m_lowPass = std::make_unique<AudioFilter>(AudioFilter::Type::LowPass);
+    m_highPass = std::make_unique<AudioFilter>(AudioFilter::Type::HighPass);
+    m_lowPass->cutoffTo(1000, 650, Easing::OutQuint);
+    m_highPass->cutoffTo(300);
+    m_highPass->cutoffTo(0, 1250);
+    m_musicVolume.set(1);
+    m_musicOutMs = -1;
+}
+
+// PlayerLoader.ContentOut: both filters open back up over CONTENT_OUT_DURATION.
+void SongSelect::unmuffleMusic() {
+    if (m_lowPass) m_lowPass->cutoffTo(AudioFilter::MAX_LOWPASS_CUTOFF, CONTENT_OUT);
+    if (m_highPass) m_highPass->cutoffTo(0, CONTENT_OUT);
+}
+
+// osu! fades the track at the push (volumeAdjustment to 0 over
+// CONTENT_OUT_DURATION, OutCubic, as the filters open up). The preview has to
+// be gone before GD builds the level, though: GD loads a level's song into the
+// music slot the preview holds, and when it's the same song it keeps the
+// preview's stream as the level's (seeking it to the level's start), so
+// stopping the preview afterwards would take the level's song with it (silent
+// first attempt). So the push's fade comes here, ending as the level is built.
+void SongSelect::fadeMusicOut() {
+    m_musicOutMs = 0;
+    unmuffleMusic();
+    float volume = 1;
+    if (auto channel = FMODAudioEngine::sharedEngine()->getActiveMusicChannel(0)) channel->getVolume(&volume);
+    m_musicBase = volume;
+    m_musicVolume.set(1);
+    m_musicVolume.to(0, CONTENT_OUT, Easing::OutCubic);
+    m_driveVolume = true;
+}
+
+void SongSelect::clearMusicEffects() {
+    m_lowPass.reset();
+    m_highPass.reset();
+    if (m_driveVolume) {
+        m_driveVolume = false;
+        if (auto channel = FMODAudioEngine::sharedEngine()->getActiveMusicChannel(0)) channel->setVolume(m_musicBase);
+    }
 }
 
 // The level's data, and its song unless playing without.
@@ -306,10 +352,20 @@ void SongSelect::cancelLoader() {
     sfx::play(sfx::sound::DEFAULT_SELECT);
     m_loaderPhase = LoaderPhase::Cancelling;
     m_loaderMs = 0;
-    // Not built yet: the preview is only fading, bring it back. Built: its
+    // ContentOut: the music clears up (and comes back up, if it was fading).
+    unmuffleMusic();
+    // Not built yet: the preview is still on, bring it back. Built: its
     // slot is the level's now, the preview starts again once the level is dropped.
     // (Over GD's level page there's no preview: its own music never stopped.)
-    if (m_levelLoad != LevelLoad::Loaded && !m_pageLaunch) restorePreview();
+    if (m_levelLoad != LevelLoad::Loaded && !m_pageLaunch) {
+        auto engine = FMODAudioEngine::sharedEngine();
+        if (!m_previewPath.empty() && engine->isMusicPlaying(0)) {
+            if (m_driveVolume) m_musicVolume.to(1, CONTENT_OUT, Easing::OutQuint);
+        } else {
+            clearMusicEffects();
+            restorePreview();
+        }
+    }
     m_uiAlpha.to(1, 300, Easing::OutQuint);
     m_loaderAlpha.to(0, 300, Easing::OutQuint);
     m_loaderScale.to(0.7f, 600, Easing::OutQuint);
@@ -326,6 +382,15 @@ void SongSelect::updateLoader(float dt) {
     for (auto t : {&m_uiAlpha, &m_loaderAlpha, &m_loaderScale, &m_metaAlpha, &m_spinnerAlpha, &m_spinnerScale, &m_dimTween}) {
         t->update(animDt);
     }
+    if (m_lowPass) m_lowPass->update(animDt);
+    if (m_highPass) m_highPass->update(animDt);
+    if (m_musicOutMs >= 0) m_musicOutMs += ms;
+    if (m_driveVolume) {
+        m_musicVolume.update(animDt);
+        if (auto channel = FMODAudioEngine::sharedEngine()->getActiveMusicChannel(0)) {
+            channel->setVolume(m_musicBase * m_musicVolume.get());
+        }
+    }
 
     switch (m_loaderPhase) {
         case LoaderPhase::In:
@@ -339,10 +404,16 @@ void SongSelect::updateLoader(float dt) {
                     cancelLoader();
                     return;
                 }
-            } else if (m_levelLoad == LevelLoad::Waiting && m_loaderMs >= LEVEL_LOAD_AT) {
-                // Built next frame, so this one shows the status first.
-                m_levelLoad = LevelLoad::Queued;
-                if (m_loaderStatus) m_loaderStatus->setString("loading level");
+            } else if (m_levelLoad == LevelLoad::Waiting && m_loaderMs >= LEVEL_LOAD_AT - CONTENT_OUT) {
+                if (m_musicOutMs < 0) {
+                    // GD's page music isn't ours to fade: GD stops it as the level starts.
+                    if (m_pageLaunch) m_musicOutMs = CONTENT_OUT;
+                    else fadeMusicOut();
+                } else if (m_loaderMs >= LEVEL_LOAD_AT && m_musicOutMs >= CONTENT_OUT) {
+                    // Built next frame, so this one shows the status first.
+                    m_levelLoad = LevelLoad::Queued;
+                    if (m_loaderStatus) m_loaderStatus->setString("loading level");
+                }
             } else if (m_levelLoad == LevelLoad::Queued) {
                 loadLevel();
             } else if (m_levelLoad == LevelLoad::Loaded && m_loaderMs >= PUSH_DELAY) {
@@ -352,11 +423,16 @@ void SongSelect::updateLoader(float dt) {
                 m_loaderMs = 0;
                 m_loaderScale.to(0.7f, CONTENT_OUT * 2, Easing::OutQuint);
                 m_loaderAlpha.to(0, CONTENT_OUT, Easing::OutQuint);
+                // (Over song select the filters went with the preview already.)
+                unmuffleMusic();
             }
             break;
         case LoaderPhase::Out:
             if (m_loaderMs >= CONTENT_OUT) {
                 m_loaderPhase = LoaderPhase::Pushed;
+                // OnSuspending (and ContentOut's safety): nothing of the
+                // loader's stays on the music the level plays.
+                clearMusicEffects();
                 if (m_pageLaunch) {
                     // Defer the scene-changing native action until this update ends.
                     Ref<SongSelect> self = this;
@@ -388,6 +464,8 @@ void SongSelect::updateLoader(float dt) {
             break;
         case LoaderPhase::Cancelling:
             if (m_loaderMs >= 400) {
+                // ContentOut's safety: the filters go however far they got.
+                clearMusicEffects();
                 setTreeOpacity(m_loader, 0);
                 for (auto root : m_uiRoots) setTreeOpacity(root, 1);
                 m_loader->removeFromParent();
@@ -460,8 +538,11 @@ void SongSelect::loadLevel() {
         m_levelLoad = LevelLoad::Loaded;
         return;
     }
-    // The preview (faded by now) leaves its music slot to the level: see play().
+    // The preview (faded by now) leaves its music slot to the level, and the
+    // filters go with it (osu!'s OnSuspending): see fadeMusicOut().
+    m_driveVolume = false;
     FMODAudioEngine::sharedEngine()->stopAndRemoveMusic(0);
+    clearMusicEffects();
     m_previewPath.clear();
 
     // Progress goes to the level played, and GD only keeps its own saved

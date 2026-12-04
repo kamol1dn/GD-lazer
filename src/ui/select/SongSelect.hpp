@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../audio/AudioFilter.hpp"
 #include "../../levels/Gauntlets.hpp"
 #include "../../levels/LevelLibrary.hpp"
 #include "../../levels/MapPacks.hpp"
@@ -13,6 +14,7 @@
 #include <Geode/cocos/robtop/mouse_dispatcher/CCMouseDelegate.h>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <unordered_map>
 #include <string>
@@ -240,6 +242,13 @@ protected:
     void loadLevel();
     // Drops a level that was built but never entered (cancelled).
     void dropLevel();
+    // The music while the loader is up (PlayerLoader's filters and volume):
+    // muffled in, back to clear (ContentOut), faded before the level is built.
+    void muffleMusic();
+    void unmuffleMusic();
+    void fadeMusicOut();
+    // Filters out and the music's volume as it was, at once.
+    void clearMusicEffects();
     // The preview after a cancelled play: back from its fade, or started again.
     void restorePreview();
     // A level without its data or song: fetch them behind the loader first.
@@ -457,6 +466,12 @@ protected:
     Tweened<float> m_loaderScale {0.7f};
     Tweened<float> m_metaAlpha {0.f};
     Tweened<float> m_dimTween {0.55f};     // a details refresh waiting for the touch to end
+    std::unique_ptr<AudioFilter> m_lowPass;
+    std::unique_ptr<AudioFilter> m_highPass;
+    Tweened<float> m_musicVolume {1.f};    // PlayerLoader.volumeAdjustment
+    float m_musicBase = 1;                 // the music channel's volume before the fade
+    bool m_driveVolume = false;            // the fade is ours to apply each frame
+    float m_musicOutMs = -1;               // since the fade began (-1: it hasn't)
 
     float m_previewDelay = -1;     // debounce before the selected song starts
     std::string m_previewPath;     // what's on the music channel
