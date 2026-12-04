@@ -159,6 +159,12 @@
 			"description": "Show the pause menu and the level complete screen the osu! way. GD's options and other mods' pause buttons stay reachable from them. Off by default: GD's own screens stay.",
 			"default": false
 		},
+		"idle-dance": {
+			"type": "bool",
+			"name": "Dancing panels",
+			"description": "Left alone in song select for a while, the level panels sway gently to the music.",
+			"default": true
+		},
 		"restyle-profiles": {
 			"type": "bool",
 			"name": "Lazer profiles",

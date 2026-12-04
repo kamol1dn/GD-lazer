@@ -1,9 +1,12 @@
 #include "SongSelectInternal.hpp"
 
+#include "../../audio/AudioAnalyzer.hpp"
 #include "../../audio/Sfx.hpp"
 #include "../core/Theme.hpp"
+#include "../overlays/Dialog.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 using namespace geode::prelude;
 
@@ -331,9 +334,11 @@ void SongSelect::updateCarousel(float dt) {
             float rest = 0;
             if (packMode()) rest = (e.packHeader ? PACK_REST_X : PACK_LEVEL_REST_X) * k;
             float active = p.active.get();
-            p.root->setPosition({colLeft + offset + rest * (1 - active) - active * ACTIVE_X * k, y});
+            // The idle dance only moves what's drawn: hit tests below undo it.
+            p.dance = danceAt(m_hasSelection ? std::abs(float(i) - float(m_selected)) : std::abs(float(i) - middle), selected);
+            p.root->setPosition({colLeft + offset + rest * (1 - active) - active * ACTIVE_X * k + p.dance, y});
             bool hovered = !m_dragging && !g_overlayOpen && mouse.y > m_carouselBottom && mouse.y < m_carouselTop
-                && containsWorld(p.root, mouse);
+                && containsWorld(p.root, {mouse.x + p.dance, mouse.y});
             if (hovered != p.hovered) {
                 p.hovered = hovered;
                 p.hover.to(hovered ? 1.f : 0.f, hovered ? 100 : 500, Easing::OutQuint);
@@ -387,6 +392,100 @@ void SongSelect::updateCarousel(float dt) {
             ++it;
         }
     }
+}
+
+// --- idle dance (ours) ---
+
+void SongSelect::updateDance(float dt) {
+    float ms = dt * 1000.f;
+    // IdleTracker: a mouse move counts as input (touches, the wheel, keys and
+    // typing reset m_idleMs where they arrive).
+    auto mouse = geode::cocos::getMousePos();
+    if (std::abs(mouse.x - m_idleMouse.x) > 0.5f || std::abs(mouse.y - m_idleMouse.y) > 0.5f) {
+        m_idleMouse = mouse;
+        m_idleMs = 0;
+    }
+    // Only over song select itself, with the carousel holding still.
+    bool blocked = m_touchDown || m_barDragging || m_menu || m_pageInputOpen || g_overlayOpen
+        || std::abs(m_scroll - m_scrollTarget) > 1.f || Dialog::isOpen() || popupOnTop();
+    m_idleMs = blocked ? 0 : m_idleMs + ms;
+    bool idle = m_idleMs >= DANCE_IDLE;
+    if (idle && m_danceAmount.target() < 1.f && Mod::get()->getSettingValue<bool>("idle-dance")) {
+        m_danceAmount.to(1.f, DANCE_IN, Easing::InOutSine);
+    } else if (!idle && m_danceAmount.target() > 0.f) {
+        m_danceAmount.to(0.f, DANCE_OUT, Easing::OutQuint);
+    }
+    m_danceAmount.update(dt);
+
+    // Nothing to do until it's close: the analyser warms up a second early.
+    bool dancing = m_danceAmount.get() > 0.f || m_danceAmount.target() > 0.f;
+    if (!dancing && m_idleMs < DANCE_IDLE - 1000) {
+        if (m_danceClock != 0) {
+            m_danceTarget = m_dancePos = m_danceVel = m_danceClock = 0;
+            m_danceFlipAt = -1e9f;
+            m_danceHistory.fill({0.f, 0.f});
+            m_danceHead = 0;
+        }
+        return;
+    }
+    auto& audio = AudioAnalyzer::get();
+    audio.update(dt);
+    if (!dancing) {
+        m_danceBeat = audio.beatIndex();
+        return;
+    }
+
+    // Each kick throws the sway to the other side, further the louder the
+    // low end; without kicks (a quiet part, nothing playing) it settles back.
+    bool kick = audio.beatIndex() != m_danceBeat;
+    m_danceBeat = audio.beatIndex();
+    if (kick && m_danceClock - m_danceFlipAt >= DANCE_MIN_FLIP) {
+        m_danceFlipAt = m_danceClock;
+        auto const& spectrum = audio.spectrum();
+        float bass = (spectrum[0] + spectrum[1] + spectrum[2] + spectrum[3]) / 4;
+        m_danceSide = -m_danceSide;
+        m_danceTarget = m_danceSide * std::clamp(0.35f + bass * 1.6f, 0.35f, 1.f);
+    }
+    m_danceTarget *= std::exp(-ms / DANCE_HOLD);
+    if (!audio.isPlaying()) m_danceTarget = 0;
+    // A soft spring between kicks, so it sways instead of jumping.
+    constexpr float OMEGA = 2 * 3.14159265f * 2.4f, ZETA = 0.7f;
+    for (float left = std::min(ms, 100.f); left > 0; left -= 4.f) {
+        float h = std::min(left, 4.f) / 1000.f;
+        m_danceVel += (OMEGA * OMEGA * (m_danceTarget - m_dancePos) - 2 * ZETA * OMEGA * m_danceVel) * h;
+        m_dancePos += m_danceVel * h;
+    }
+    m_danceClock += ms;
+    // Kept about every 8 ms (a second or more), for the rows that lag behind.
+    auto const& last = m_danceHistory[(m_danceHead + m_danceHistory.size() - 1) % m_danceHistory.size()];
+    if (m_danceClock - last.first >= 8.f || m_danceHead == 0) {
+        m_danceHistory[m_danceHead % m_danceHistory.size()] = {m_danceClock, m_dancePos};
+        m_danceHead++;
+    }
+}
+
+// How far the row `rows` away from the selection sits sideways now: the
+// sway as it was a little while ago, so the motion travels down the list.
+float SongSelect::danceAt(float rows, bool selected) const {
+    float amount = m_danceAmount.get();
+    if (amount <= 0.f || m_danceHead == 0) return 0;
+    float want = m_danceClock - std::min(rows, 12.f) * DANCE_STEP_DELAY;
+    size_t n = m_danceHistory.size();
+    size_t count = std::min(m_danceHead, n);
+    float sway = m_danceHistory[(m_danceHead - count) % n].second; // the oldest kept
+    for (size_t back = 1; back <= count; back++) {
+        auto const& at = m_danceHistory[(m_danceHead - back) % n];
+        if (at.first <= want) {
+            sway = at.second;
+            if (back > 1) {
+                auto const& next = m_danceHistory[(m_danceHead - back + 1) % n];
+                float span = next.first - at.first;
+                if (span > 0) sway += (next.second - at.second) * (want - at.first) / span;
+            }
+            break;
+        }
+    }
+    return sway * amount * DANCE_SWAY * m_k * (selected ? DANCE_SELECTED : 1.f);
 }
 
 std::pair<float, float> SongSelect::scrollRange() const {

@@ -12,6 +12,7 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/cocos/robtop/mouse_dispatcher/CCMouseDelegate.h>
+#include <array>
 #include <functional>
 #include <map>
 #include <memory>
@@ -148,6 +149,7 @@ protected:
         std::vector<Tile> tiles;
         // A pack's level has its own resting colour.
         cocos2d::ccColor4B base {36, 34, 44, 235};
+        float dance = 0;          // drawn sideways offset while idle (not hit-tested)
     };
 
     struct Button {
@@ -305,6 +307,8 @@ protected:
     // The carousel's scroll limits: the first and last panels centred.
     std::pair<float, float> scrollRange() const;
     void updateScrollbar(float dt);
+    void updateDance(float dt);
+    float danceAt(float rows, bool selected) const;
     bool scrollbarHit(cocos2d::CCPoint world) const;
     void dragScrollbar(cocos2d::CCPoint touch);
     // What the scrollbar's label says for the level in the middle of the view:
@@ -480,6 +484,18 @@ protected:
     int m_backgroundRequest = 0;
     float m_enterMs = 0;
     float m_wheelClaimMs = 0;
+
+    // Left alone, the panels sway to the music (ours, not osu!'s).
+    float m_idleMs = 0;
+    cocos2d::CCPoint m_idleMouse;
+    Tweened<float> m_danceAmount {0.f}; // eases in once idle, out on any input
+    float m_danceTarget = 0, m_dancePos = 0, m_danceVel = 0; // the sway's spring
+    float m_danceSide = 1;
+    int m_danceBeat = 0;
+    float m_danceClock = 0;
+    float m_danceFlipAt = -1e9f;
+    std::array<std::pair<float, float>, 128> m_danceHistory {}; // (clock ms, sway) so rows can lag behind
+    size_t m_danceHead = 0;
 };
 
 } // namespace lazer

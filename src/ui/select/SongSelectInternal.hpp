@@ -57,6 +57,18 @@ namespace songselect {
     inline constexpr int PANEL_LOADS_PER_FRAME = 3;
     inline constexpr float PANEL_FADE = 400;    // Panel.DURATION
     inline constexpr double SCROLL_DECAY = 0.989;
+    // Idle dance (ours: osu! has no such thing). After IdleTracker-style
+    // inactivity the panels sway, each kick of the music pushing them to the
+    // other side; rows further from the selection follow a little later, so
+    // it travels along the carousel. Any input stops it at once.
+    inline constexpr float DANCE_IDLE = 10000;      // ms without input before it starts
+    inline constexpr float DANCE_IN = 1800;         // ease in
+    inline constexpr float DANCE_OUT = 300;         // back to rest on input
+    inline constexpr float DANCE_SWAY = 4;          // osu! units to each side at full bass
+    inline constexpr float DANCE_MIN_FLIP = 400;    // fast songs sway on every other kick
+    inline constexpr float DANCE_SELECTED = 1.3f;   // the selection leads with a bigger move
+    inline constexpr float DANCE_STEP_DELAY = 55;   // ms of lag per row from the selection
+    inline constexpr float DANCE_HOLD = 1400;       // without kicks the sway settles back over this
     inline constexpr float BACKGROUND_DIM = 0.55f;
     inline constexpr float LOADER_DIM = 0.3f;       // the loader shows the background more (osu! un-dims it)
     inline constexpr float PUSH_DELAY = 1800;       // PlayerLoader.PlayerPushDelay

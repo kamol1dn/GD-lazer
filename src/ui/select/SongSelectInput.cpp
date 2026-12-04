@@ -48,6 +48,7 @@ void SongSelect::update(float dt) {
     }
     if (onlineMode()) updateOnline(dt);
     if (timelyMode()) updateTimely(dt);
+    updateDance(dt);
     updateCarousel(dt);
     updateScrollbar(dt);
 
@@ -117,7 +118,7 @@ void SongSelect::update(float dt) {
 size_t SongSelect::panelAt(CCPoint world) {
     if (world.y < m_carouselBottom || world.y > m_carouselTop) return SIZE_MAX;
     for (auto& [index, panel] : m_panels) {
-        if (containsWorld(panel.root, world)) return index;
+        if (containsWorld(panel.root, {world.x + panel.dance, world.y})) return index;
     }
     return SIZE_MAX;
 }
@@ -144,6 +145,7 @@ SongSelect::Button* SongSelect::buttonAt(CCPoint world) {
 }
 
 bool SongSelect::ccTouchBegan(CCTouch* touch, CCEvent*) {
+    m_idleMs = 0;
     auto loc = touch->getLocation();
     // The loader: nothing underneath it reacts (the search box included),
     // only its back button while it can still be cancelled. (Over GD's level
@@ -194,6 +196,7 @@ bool SongSelect::ccTouchBegan(CCTouch* touch, CCEvent*) {
 }
 
 void SongSelect::ccTouchMoved(CCTouch* touch, CCEvent*) {
+    m_idleMs = 0;
     auto loc = touch->getLocation();
     if (m_barDragging) {
         dragScrollbar(loc);
@@ -276,6 +279,7 @@ void SongSelect::ccTouchEnded(CCTouch* touch, CCEvent*) {
 }
 
 bool SongSelect::scrollWheel(float y, float) {
+    m_idleMs = 0;
     // A popup over song select (GD's, or another mod's, like Jukebox's song
     // list) scrolls its own list: the carousel under it stays put.
     if (m_starting || Dialog::isOpen() || g_overlayOpen || popupOnTop()) return false;
@@ -291,6 +295,7 @@ bool SongSelect::scrollWheel(float y, float) {
 }
 
 void SongSelect::keyDown(enumKeyCodes key, double timestamp) {
+    m_idleMs = 0;
     // A dialog or an overlay (the comments page) has the keys. Neither hears
     // the keyboard itself, only back presses: Escape still goes on as one
     // (CCLayer::keyDown), which reaches whichever of them is on top.

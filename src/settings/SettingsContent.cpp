@@ -244,6 +244,9 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     addGDs({168, 167});
     overlay->addSubsection("Level browser");
     addGDs({93, 84, 73, 126, 109});
+    overlay->addSubsection("Song select");
+    modToggle("Dancing panels", "idle-dance",
+              "Left alone in song select for a while, the level panels sway gently to the music.");
     overlay->addSubsection("Pause menu");
     modToggle("Lazer pause and results", "restyle-gameplay",
               "The pause menu and the level complete screen the osu! way. GD's options and other mods' pause buttons stay reachable from them.");

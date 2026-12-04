@@ -297,6 +297,7 @@ void SongSelect::buildFilter() {
     m_search->setPosition({left + 30 * k + 38 * k, searchY});
     m_search->setCallback([this](std::string const& text) {
         m_query = text;
+        m_idleMs = 0;
         remembered().query = text;
         applyFilter();
         m_noResultsMs = 900; // once the typing stops
