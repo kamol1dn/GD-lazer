@@ -94,6 +94,18 @@ namespace {
         return Mod::get()->getSettingValue<int64_t>("ui-sound-volume") / 100.f;
     }
 
+    // With another window in front GD still gets the mouse's position, so
+    // buttons keep hovering under it: they do so silently.
+    bool windowFocused() {
+#ifdef GEODE_IS_WINDOWS
+        DWORD pid = 0;
+        GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+        return pid == GetCurrentProcessId();
+#else
+        return true;
+#endif
+    }
+
     float randomBetween(float lo, float hi) {
         static std::mt19937 rng {std::random_device {}()};
         return std::uniform_real_distribution<float>(lo, hi)(rng);
@@ -102,7 +114,7 @@ namespace {
 
 void play(char const* name, float pitchVariation, float frequency) {
     float volume = uiVolume();
-    if (volume <= 0.f || !debounce(name)) return;
+    if (volume <= 0.f || !windowFocused() || !debounce(name)) return;
 
     if (pitchVariation > 0.f) frequency *= randomBetween(1.f - pitchVariation, 1.f + pitchVariation);
     playOnGroup(name, frequency, volume);
