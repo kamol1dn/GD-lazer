@@ -20,9 +20,32 @@ public:
     virtual void setHovered(bool) {}
     virtual void onClick(cocos2d::CCPoint local) {}
     virtual bool wantsDrag() const { return false; }
+    // Whether a touch starting at `local` drags the row's control instead of
+    // scrolling the list (a slider takes only touches on its bar).
+    virtual bool wantsDragAt(cocos2d::CCPoint local) const { return wantsDrag(); }
     virtual void onDrag(cocos2d::CCPoint local) {}
+    virtual void onDragEnd() {}
+    // Where the pointer is over a hovered row, every frame.
+    virtual void hoverAt(cocos2d::CCPoint local) {}
+    // A touch went down on the row (true) or let go / became a scroll (false).
+    virtual void setPressed(bool) {}
     // Re-read the underlying value (e.g. when the overlay opens).
     virtual void refresh() {}
+
+    // Revert to default (SettingsItemV2): rows that know their setting's
+    // default show osu!'s revert button while it's changed.
+    void setDefault(std::function<bool()> isDefault, std::function<void()> reset) {
+        m_isDefault = std::move(isDefault);
+        m_reset = std::move(reset);
+    }
+
+    // osu!'s SettingsNote under a row, shown while `shown` holds.
+    enum class NoteType { Informational, Warning, Critical };
+    void setNote(NoteType type, std::string text, std::function<bool()> shown = {}) {
+        m_noteType = type;
+        m_noteText = std::move(text);
+        m_noteShown = std::move(shown);
+    }
 
     std::string const& searchText() const { return m_searchText; }
     // Extra words search finds the row by (lowercase), e.g. the GD tab it came from.
@@ -39,6 +62,11 @@ protected:
     std::string m_searchText;
     std::string m_tooltip;
     std::function<bool()> m_shownIf;
+    std::function<bool()> m_isDefault;
+    std::function<void()> m_reset;
+    NoteType m_noteType = NoteType::Informational;
+    std::string m_noteText;
+    std::function<bool()> m_noteShown;
 };
 
 class SectionHeaderRow : public SettingsRow {

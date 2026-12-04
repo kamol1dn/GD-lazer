@@ -40,7 +40,8 @@ namespace icon {
     constexpr auto CHEVRON_LEFT = "\xEF\x81\x93";   // f053
     constexpr auto CHEVRON_RIGHT = "\xEF\x81\x94";  // f054
     constexpr auto CIRCLE_XMARK = "\xEF\x81\x97";   // f057
-    constexpr auto CIRCLE_INFO = "\xEF\x81\x9A";    // f05a
+    constexpr auto CIRCLE_QUESTION = "\xEF\x81\x99";// f059
+    constexpr auto CIRCLE_INFO ="\xEF\x81\x9A";    // f05a
     constexpr auto BAN = "\xEF\x81\x9E";            // f05e
     constexpr auto ARROW_UP = "\xEF\x81\xA2";       // f062
     constexpr auto PLUS = "\xEF\x81\xA7";           // f067
@@ -67,6 +68,7 @@ namespace icon {
     constexpr auto WAND_MAGIC = "\xEF\x83\x90";     // f0d0
     constexpr auto CARET_DOWN = "\xEF\x83\x97";     // f0d7
     constexpr auto ENVELOPE = "\xEF\x83\xA0";       // f0e0
+    constexpr auto ROTATE_LEFT = "\xEF\x83\xA2";    // f0e2 (osu!'s FontAwesome.Solid.Undo)
     constexpr auto BOLT = "\xEF\x83\xA7";           // f0e7
     constexpr auto CLOUD_DOWN = "\xEF\x83\xAD";     // f0ed
     constexpr auto CLOUD_UP = "\xEF\x83\xAE";       // f0ee
@@ -128,10 +130,11 @@ cocos2d::CCLabelBMFont* makeIcon(char const* glyph, float size);
 // is the icon's visual centre. Call again after changing the string.
 void anchorOnGlyph(cocos2d::CCLabelBMFont* label);
 
-// Regular-weight text wrapped to `maxWidth` (greedy, by words). The node's
+// Text wrapped to `maxWidth` (greedy, by words). The node's
 // origin is the block's top-left corner; lines hang below it. Its content
 // size is the size of the whole block.
-cocos2d::CCNode* makeWrappedText(std::string const& text, float size, float maxWidth, cocos2d::ccColor3B color);
+cocos2d::CCNode* makeWrappedText(std::string const& text, float size, float maxWidth, cocos2d::ccColor3B color,
+                                 Weight weight = Weight::Regular);
 
 // GD's own labels restyled in Outfit (popups): the distance-field font for a
 // weight, and the shader that draws it with a soft dark halo, standing in for

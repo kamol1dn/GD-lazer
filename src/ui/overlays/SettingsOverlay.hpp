@@ -16,8 +16,10 @@ namespace lazer {
 class GDOptions;
 
 // osu!'s settings panel (osu.Game/Overlays/SettingsPanel.cs): slides in from
-// the left under the toolbar, icon sidebar that expands on hover, sticky
-// header with search, sections that scroll smoothly.
+// the left under the toolbar, a sidebar of the sections (icons and names; just
+// icons where the screen is narrow), a header that scrolls away leaving the
+// search box pinned, and sections that scroll smoothly, the one being read lit
+// in the sidebar and the others dimmed.
 class SettingsOverlay : public cocos2d::CCNode, public cocos2d::CCTouchDelegate {
 public:
     // `topInset`: height reserved at the top (the toolbar stays usable).
@@ -53,54 +55,80 @@ protected:
     bool init(float topInset);
     void layout();
     void applyFilter(std::string const& query, bool resetScroll = true);
-    // Rows whose applicability changed since the last layout (see SettingsRow::setShownIf).
-    bool applicabilityChanged();
+    // Rows whose applicability or height changed since the last layout.
+    bool layoutChanged();
     SettingsRow* rowAt(cocos2d::CCPoint world);
+    // The section under a point in the list, or -1.
+    int sectionAt(cocos2d::CCPoint world);
+    // Below the pinned search bar, inside the panel.
+    bool inList(cocos2d::CCPoint world);
     int sidebarButtonAt(cocos2d::CCPoint world);
     bool overBack(cocos2d::CCPoint world);
+    void scrollToSection(int index);
+    void updateSidebar(float dt, bool interactive, cocos2d::CCPoint mouse);
     void updateTooltip(float dt, SettingsRow* hovered);
 
     struct Section {
         std::string name;
         char const* icon;
         std::vector<SettingsRow*> rows; // header first
-        RoundedBox* background = nullptr;
+        RoundedBox* separator = nullptr;
+        RoundedBox* dim = nullptr;
         cocos2d::CCNode* sidebarButton = nullptr;
         cocos2d::CCLabelBMFont* sidebarIcon = nullptr;
         cocos2d::CCLabelBMFont* sidebarLabel = nullptr;
+        RoundedBox* sidebarHover = nullptr;
+        RoundedBox* indicator = nullptr;
         float top = 0;
+        float bottom = 0;
         bool visible = true;
+        Tweened<float> dimAlpha {0.8f};
+        Tweened<float> selected {0.f};
+        Tweened<float> hovered {0.f};
+        Tweened<float> indicatorHeight {4.f};
     };
 
     float m_k = 1;
     float m_topInset = 0;
+    float m_height = 0;
+    bool m_wideSidebar = false;
     float m_sidebarWidth = 0;
     float m_sidebarExpandedWidth = 0;
+    float m_sidebarButtonHeight = 0;
     float m_panelWidth = 0;
     float m_rowWidth = 0;
-    float m_margin = 0;
-    float m_headerHeight = 0;
+    float m_padLeft = 0;
+    float m_padRight = 0;
+    float m_expandableHeight = 0; // the title and subtitle, scrolling away
+    float m_fixedHeight = 0;      // the search bar, pinned
 
     bool m_open = false;
+    bool m_openedOnce = false;
+    float m_sidebarFadeTime = 0;
     std::vector<Section> m_sections;
-    std::vector<bool> m_applicable; // last seen SettingsRow::applicable() of every row
-    int m_currentSection = 0;
+    std::vector<float> m_layoutKey; // what the last layout was based on, see layoutChanged()
+    int m_currentSection = -1;
+    // SectionsContainer.lastClickedSection: stays selected until the user scrolls.
+    int m_lastClicked = -1;
+    float m_lastClickTarget = 0;
 
     cocos2d::CCLayerColor* m_dim = nullptr;
     cocos2d::CCNode* m_root = nullptr;
     cocos2d::CCNode* m_sidebar = nullptr;
     RoundedBox* m_sidebarBg = nullptr;
-    RoundedBox* m_sidebarSelection = nullptr;
     ScrollArea* m_scroll = nullptr;
+    cocos2d::CCNode* m_searchBar = nullptr;
+    RoundedBox* m_headerBg = nullptr;
     geode::TextInput* m_search = nullptr;
     cocos2d::CCNode* m_tooltip = nullptr;
 
     Tweened<float> m_slide {0.f};      // 0 = hidden, 1 = shown
     Tweened<float> m_sidebarExpand {0.f};
-    Tweened<float> m_selectionY {0.f};
 
     // Touch state.
     SettingsRow* m_pressedRow = nullptr;
+    bool m_rowDragging = false;
+    int m_pressedSection = -1; // a touch on a dimmed section: scrolls there
     SettingsRow* m_hoveredRow = nullptr;
     int m_pressedSidebar = -1;
     cocos2d::CCNode* m_backButton = nullptr;

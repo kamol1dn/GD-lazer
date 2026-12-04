@@ -20,6 +20,20 @@ namespace theme {
     constexpr cocos2d::ccColor3B CONTENT2 {224, 219, 240};        // (0.4, 0.90)
     constexpr cocos2d::ccColor3B LIGHT1 {194, 184, 224};          // (0.4, 0.80)
     constexpr cocos2d::ccColor3B FOREGROUND1 {148, 143, 163};     // (0.1, 0.60)
+    constexpr cocos2d::ccColor4B BACKGROUND1 {97, 92, 112, 255};  // (0.1, 0.40)
+    constexpr cocos2d::ccColor4B BACKGROUND2 {73, 69, 84, 255};   // (0.1, 0.30)
+    constexpr cocos2d::ccColor4B BACKGROUND3 {61, 57, 70, 255};   // (0.1, 0.25)
+    constexpr cocos2d::ccColor4B DARK2 {69, 61, 92, 255};         // (0.2, 0.30)
+    constexpr cocos2d::ccColor4B DARK4 {46, 41, 61, 255};         // (0.2, 0.20)
+    constexpr cocos2d::ccColor4B LIGHT3 {163, 148, 209, 255};     // (0.4, 0.70)
+    constexpr cocos2d::ccColor4B LIGHT4 {102, 77, 178, 255};      // (0.4, 0.50)
+    // Colour4.Darken(x) divides by 1 + x.
+    constexpr cocos2d::ccColor4B BACKGROUND4_DARK {44, 42, 51, 255}; // Background4.Darken(0.1): form controls
+    constexpr cocos2d::ccColor4B HIGHLIGHT1_DARK {127, 93, 232, 255}; // Highlight1.Darken(0.1)
+    // OsuColour.Orange1 / Red1 / Pink3 (SettingsNote warning / critical, DangerousButtonColour).
+    constexpr cocos2d::ccColor4B ORANGE1 {255, 217, 102, 255};
+    constexpr cocos2d::ccColor4B RED1 {255, 102, 102, 255};
+    constexpr cocos2d::ccColor4B PINK3 {204, 51, 120, 255};
 
     inline cocos2d::ccColor3B rgb(cocos2d::ccColor4B c) { return {c.r, c.g, c.b}; }
 

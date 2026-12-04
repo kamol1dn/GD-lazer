@@ -5,6 +5,7 @@
 #include "../ui/core/Text.hpp"
 #include "../ui/menu/MenuBackground.hpp"
 #include "../ui/overlays/BlockedSongsOverlay.hpp"
+#include "../ui/overlays/FormRows.hpp"
 #include "../ui/overlays/SettingsOverlay.hpp"
 #include "../ui/overlays/SettingsRows.hpp"
 #include "../update/Updater.hpp"
@@ -51,7 +52,7 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
         placed.insert(index);
         auto const& t = gd->toggles()[index];
         auto toggle = t; // copy: rows outlive this function
-        auto row = ToggleRow::create(
+        auto row = FormToggleRow::create(
             label ? std::string(label) : t.label, w, k,
             [gd, toggle] { return gd->isOn(toggle); },
             [gd, toggle] { return gd->toggle(toggle); }
@@ -72,10 +73,10 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
         for (int id : ids) addGD(id);
     };
 
-    // One of our bool settings in mod.json as a switch.
+    // One of our bool settings in mod.json as a switch, with osu!'s revert to default.
     auto modToggle = [&](char const* label, char const* key, char const* tooltip) {
         std::string name = key;
-        auto row = ToggleRow::create(
+        auto row = FormToggleRow::create(
             label, w, k,
             [mod, name] { return mod->getSettingValue<bool>(name); },
             [mod, name] {
@@ -85,53 +86,92 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
             }
         );
         if (tooltip && *tooltip) row->setTooltip(tooltip);
+        if (auto setting = mod->getSetting(name)) {
+            row->setDefault([setting] { return setting->isDefaultValue(); }, [setting] { setting->reset(); });
+        }
         overlay->addRow(row);
         return row;
     };
+
+    // One of our int / float settings as a slider: `toBar` / `fromBar` map the
+    // setting's value to the bar (0..1) and back, `apply` (optional) puts a new
+    // value into effect. The revert button and the bar's default mark come
+    // from the setting's default.
+    auto modSlider = [&](char const* label, char const* key, std::function<float(double)> toBar,
+                         std::function<double(float)> fromBar, std::function<std::string(float)> format,
+                         std::function<void(float)> apply = {}) {
+        auto setting = mod->getSetting(key);
+        bool isInt = typeinfo_pointer_cast<IntSettingV3>(setting) != nullptr;
+        std::string name = key;
+        auto get = [mod, name, isInt, toBar] {
+            return toBar(isInt ? double(mod->getSettingValue<int64_t>(name)) : mod->getSettingValue<double>(name));
+        };
+        auto set = [mod, name, isInt, fromBar, apply](float v) {
+            double value = fromBar(v);
+            if (isInt) mod->setSettingValue<int64_t>(name, int64_t(std::llround(value)));
+            else mod->setSettingValue<double>(name, value);
+            if (apply) apply(v);
+        };
+        auto row = FormSliderRow::create(label, w, k, get, set, std::move(format));
+        if (setting) {
+            row->setDefault([setting] { return setting->isDefaultValue(); },
+                            [setting, get, apply] { setting->reset(); if (apply) apply(get()); });
+            if (auto i = typeinfo_pointer_cast<IntSettingV3>(setting)) row->setDefaultPosition(toBar(double(i->getDefaultValue())));
+            if (auto f = typeinfo_pointer_cast<FloatSettingV3>(setting)) row->setDefaultPosition(toBar(f->getDefaultValue()));
+        }
+        overlay->addRow(row);
+        return row;
+    };
+
+    // SettingsNote under a row while its change waits for the menu to load
+    // again (the overlay is built with the menu, so the note goes then).
+    auto untilReload = [&](SettingsRow* row, char const* key, char const* text) {
+        std::string name = key;
+        auto setting = mod->getSetting(name);
+        bool isBool = typeinfo_pointer_cast<BoolSettingV3>(setting) != nullptr;
+        bool startBool = isBool && mod->getSettingValue<bool>(name);
+        int64_t startInt = isBool ? 0 : mod->getSettingValue<int64_t>(name);
+        row->setNote(SettingsRow::NoteType::Informational, text, [mod, name, isBool, startBool, startInt] {
+            return isBool ? mod->getSettingValue<bool>(name) != startBool : mod->getSettingValue<int64_t>(name) != startInt;
+        });
+    };
+    constexpr auto NEXT_MENU = "Applies the next time the menu loads.";
 
     // --- General ---
     overlay->beginSection("General", icon::GEAR);
     overlay->addSubsection("Updates");
     modToggle("Check for updates on start", "check-updates",
               "Lazer UI isn't on the Geode index: it checks GitHub for new versions and offers to install them.");
-    overlay->addRow(ButtonRow::create(fmt::format("Check for updates ({})", mod->getVersion().toVString()), w, k,
+    overlay->addRow(FormButtonRow::create(fmt::format("Check for updates ({})", mod->getVersion().toVString()), w, k,
                                       [] { updater::checkManually(); }));
 
     overlay->addSubsection("Mods");
-    overlay->addRow(ButtonRow::create("All Lazer UI settings", w, k, [mod] { openSettingsPopup(mod); }));
-    overlay->addRow(ButtonRow::create("Geode mods", w, k, [] { openModsList(); }));
+    overlay->addRow(FormButtonRow::create("All Lazer UI settings", w, k, [mod] { openSettingsPopup(mod); }));
+    overlay->addRow(FormButtonRow::create("Geode mods", w, k, [] { openModsList(); }));
 
     // --- Appearance (osu!'s "Skin") ---
     overlay->beginSection("Appearance", icon::SHIRT);
     overlay->addSubsection("Main menu");
-    modToggle("Use player cube colors", "player-icon-colors",
-              "Use your saved primary and secondary colors for the large cube. Turn off for the original contrast colors. Applies next time the menu loads.");
+    untilReload(modToggle("Use player cube colors", "player-icon-colors",
+              "Use your saved primary and secondary colors for the large cube. Turn off for the original contrast colors. Applies next time the menu loads."),
+                "player-icon-colors", NEXT_MENU);
     modToggle("Main menu bottom text", "menu-bottom-text", "The line along the bottom of the main menu.");
 
     overlay->addSubsection("Background");
-    overlay->addRow(SliderRow::create(
-        "Background dim", w, k,
-        [mod] { return mod->getSettingValue<int64_t>("background-dim") / 100.f; },
-        [mod, background](float v) {
-            mod->setSettingValue<int64_t>("background-dim", int64_t(std::round(v * 100)));
-            if (background) background->setDim(v);
-        },
-        percent
-    ));
-    modToggle("Blur background", "background-blur", "Applies the next time the menu loads.");
-    modToggle("Background triangles", "background-triangles", "Applies the next time the menu loads.");
+    modSlider("Background dim", "background-dim",
+              [](double v) { return float(v / 100); }, [](float v) { return std::round(v * 100); }, percent,
+              [background](float v) { if (background) background->setDim(v); });
+    untilReload(modToggle("Blur background", "background-blur", "Applies the next time the menu loads."),
+                "background-blur", NEXT_MENU);
+    untilReload(modToggle("Background triangles", "background-triangles", "Applies the next time the menu loads."),
+                "background-triangles", NEXT_MENU);
 
     overlay->addSubsection("Parallax");
     // Slider 0..1 covers 0%..8%, in steps of 0.5%. Applies live: the menu reads it every frame.
     auto parallaxRow = [&](char const* name, char const* key, char const* tooltip) {
-        auto row = SliderRow::create(
-            name, w, k,
-            [mod, key] { return static_cast<float>(mod->getSettingValue<double>(key) / 8.0); },
-            [mod, key](float v) { mod->setSettingValue<double>(key, std::round(v * 16) / 2.0); },
-            [](float v) { return fmt::format("{}%", std::round(v * 16) / 2.0); }
-        );
-        row->setTooltip(tooltip);
-        overlay->addRow(row);
+        modSlider(name, key, [](double v) { return float(v / 8.0); }, [](float v) { return std::round(v * 16) / 2.0; },
+                  [](float v) { return fmt::format("{}%", std::round(v * 16) / 2.0); })
+            ->setTooltip(tooltip);
     };
     parallaxRow("Background parallax", "parallax-background", "How far the background moves with the mouse (on phones, the tilt).");
     parallaxRow("Menu parallax", "parallax-menu", "How far the main menu's buttons move. Less than the background makes them float over it.");
@@ -141,8 +181,13 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
 
     overlay->addSubsection("Intro");
     modToggle("Intro and outro", "intro", "Animated intro when the game starts, and an outro when you quit.");
-    modToggle("Classic intro", "classic-intro",
+    auto classicIntro = modToggle("Classic intro", "classic-intro",
               "The intro from before v0.6.4: osu!'s triangles theme, \"welcome to geometry dash\" and the logo drawing itself in, instead of Dash. Plays next time the game starts.");
+    {
+        bool start = mod->getSettingValue<bool>("classic-intro");
+        classicIntro->setNote(SettingsRow::NoteType::Informational, "Plays the next time the game starts.",
+                              [mod, start] { return mod->getSettingValue<bool>("classic-intro") != start; });
+    }
 
     overlay->addSubsection("Player");
     addGDs({60, 61, 62, 96, 196, 197});
@@ -153,14 +198,13 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
 #ifdef GEODE_IS_WINDOWS
     modToggle("osu! cursor", "custom-cursor", "osu!'s menu cursor instead of the system pointer.");
     // Slider 0..1 covers 0.5x..2x, in steps of 0.1.
-    auto cursorSizeRow = SliderRow::create(
-        "Cursor size", w, k,
-        [mod] { return static_cast<float>((mod->getSettingValue<double>("cursor-size") - 0.5) / 1.5); },
-        [mod](float v) { mod->setSettingValue<double>("cursor-size", std::round((0.5 + v * 1.5) * 10) / 10.0); },
+    auto cursorSizeRow = modSlider(
+        "Cursor size", "cursor-size",
+        [](double v) { return float((v - 0.5) / 1.5); },
+        [](float v) { return std::round((0.5 + v * 1.5) * 10) / 10.0; },
         [](float v) { return fmt::format("{:.1f}x", std::round((0.5 + v * 1.5) * 10) / 10.0); }
     );
     cursorSizeRow->setShownIf([mod] { return mod->getSettingValue<bool>("custom-cursor"); });
-    overlay->addRow(cursorSizeRow);
     auto cursorRotateRow = modToggle("Cursor rotation", "cursor-rotation",
                                      "Tilts as it moves, and turns to follow the mouse while you drag.");
     cursorRotateRow->setShownIf([mod] { return mod->getSettingValue<bool>("custom-cursor"); });
@@ -173,25 +217,30 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
 #ifdef GEODE_IS_DESKTOP
     overlay->addSubsection("Keyboard");
     // As GD's editor pause menu opens it: no settings popup behind it.
-    overlay->addRow(ButtonRow::create("Keybindings", w, k, [] { KeybindingsLayer::create(nullptr)->show(); }));
+    overlay->addRow(FormButtonRow::create("Keybindings", w, k, [] { KeybindingsLayer::create(nullptr)->show(); }));
 #endif
     overlay->addSubsection("Controller");
-    modToggle("Hide gamepad button prompts", "hide-controller-prompts",
+    auto promptsRow = modToggle("Hide gamepad button prompts", "hide-controller-prompts",
               "GD's controller glyphs (A, B, Start...) beside buttons while a gamepad is connected. GD's keybinding screens keep them. Applies to screens opened after the change.");
+    {
+        bool start = mod->getSettingValue<bool>("hide-controller-prompts");
+        promptsRow->setNote(SettingsRow::NoteType::Informational, "Applies to screens opened from now on.",
+                            [mod, start] { return mod->getSettingValue<bool>("hide-controller-prompts") != start; });
+    }
     addGD(28);
 
     // --- User Interface ---
     overlay->beginSection("User Interface", icon::LAYERS);
     overlay->addSubsection("General");
     // Slider 0..1 covers 50%..200%, in steps of 5%.
-    auto scaleRow = SliderRow::create(
-        "UI scale", w, k,
-        [mod] { return (mod->getSettingValue<int64_t>("ui-scale") - 50) / 150.f; },
-        [mod](float v) { mod->setSettingValue<int64_t>("ui-scale", 50 + int64_t(std::round(v * 30)) * 5); },
+    auto scaleRow = modSlider(
+        "UI scale", "ui-scale",
+        [](double v) { return float((v - 50) / 150); },
+        [](float v) { return 50.0 + std::round(v * 30) * 5; },
         [](float v) { return fmt::format("{}%", 50 + int(std::round(v * 30)) * 5); }
     );
     scaleRow->setTooltip("Size of the menus. Takes effect next time the menu loads.");
-    overlay->addRow(scaleRow);
+    untilReload(scaleRow, "ui-scale", NEXT_MENU);
     addGDs({168, 167});
     overlay->addSubsection("Level browser");
     addGDs({93, 84, 73, 126, 109});
@@ -232,7 +281,7 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     // --- Audio ---
     overlay->beginSection("Audio", icon::VOLUME);
     overlay->addSubsection("Volume");
-    overlay->addRow(SliderRow::create(
+    overlay->addRow(FormSliderRow::create(
         "Music", w, k,
         [] { return GameManager::get()->m_bgVolume; },
         [](float v) {
@@ -243,16 +292,11 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     ));
 #ifdef GEODE_IS_WINDOWS
     // osu!'s VolumeSettings: right after the master volume.
-    auto inactiveRow = SliderRow::create(
-        "Master (window inactive)", w, k,
-        [mod] { return mod->getSettingValue<int64_t>("inactive-volume") / 100.f; },
-        [mod](float v) { mod->setSettingValue<int64_t>("inactive-volume", int64_t(std::round(v * 100))); },
-        percent
-    );
-    inactiveRow->setTooltip("While the game's window isn't focused, everything it plays fades down to this share of its volume.");
-    overlay->addRow(inactiveRow);
+    modSlider("Master (window inactive)", "inactive-volume",
+              [](double v) { return float(v / 100); }, [](float v) { return std::round(v * 100); }, percent)
+        ->setTooltip("While the game's window isn't focused, everything it plays fades down to this share of its volume.");
 #endif
-    overlay->addRow(SliderRow::create(
+    overlay->addRow(FormSliderRow::create(
         "Effects", w, k,
         [] { return GameManager::get()->m_sfxVolume; },
         [](float v) {
@@ -261,21 +305,18 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
         },
         percent
     ));
-    overlay->addRow(SliderRow::create(
-        "Interface sounds", w, k,
-        [mod] { return mod->getSettingValue<int64_t>("ui-sound-volume") / 100.f; },
-        [mod](float v) { mod->setSettingValue<int64_t>("ui-sound-volume", int64_t(std::round(v * 100))); },
-        percent
-    ));
+    modSlider("Interface sounds", "ui-sound-volume",
+              [](double v) { return float(v / 100); }, [](float v) { return std::round(v * 100); }, percent);
 #if defined(GEODE_IS_WINDOWS) || defined(GEODE_IS_MACOS)
     modToggle("Scroll to change volume", "scroll-volume",
               "The mouse wheel turns the music up and down wherever nothing else scrolls, and anywhere in the menus with Alt held. Scroll over the effects or interface meter to change that one.");
 #endif
 
     overlay->addSubsection("Menu music");
-    modToggle("Play level songs in the menu", "music-player",
-              "Plays your downloaded levels' songs instead of the menu theme, with the level's thumbnail as the background. Applies the next time the menu loads.");
-    auto blockedRow = ButtonRow::create("Blocked songs", w, k, [overlay] {
+    untilReload(modToggle("Play level songs in the menu", "music-player",
+              "Plays your downloaded levels' songs instead of the menu theme, with the level's thumbnail as the background. Applies the next time the menu loads."),
+                "music-player", NEXT_MENU);
+    auto blockedRow = FormButtonRow::create("Blocked songs", w, k, [overlay] {
         overlay->close();
         BlockedSongsOverlay::present();
     });
@@ -284,7 +325,7 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     overlay->addRow(blockedRow);
 
     overlay->addSubsection("Songs");
-    overlay->addRow(ButtonRow::create("Song browser", w, k, [] {
+    overlay->addRow(FormButtonRow::create("Song browser", w, k, [] {
         // A drop-down layer, shown like Soundtracks below.
         auto layer = GJSongBrowser::create();
         if (!layer) return;
@@ -293,7 +334,7 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     }));
     // GD's own settings open this through OptionsLayer::onSoundtracks, which
     // hides that layer first and crashes when the layer was never shown.
-    overlay->addRow(ButtonRow::create("Soundtracks", w, k, [] {
+    overlay->addRow(FormButtonRow::create("Soundtracks", w, k, [] {
         // The way GD shows its drop-down layers (GJMoreGamesLayer): into the
         // scene first, then the slide-in.
         auto layer = SongsLayer::create();
@@ -310,7 +351,7 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     // watches, so they take effect right away).
     if (auto ventillaMod = ventilla::mod()) {
         overlay->addSubsection("Ventilla radio");
-        auto radioRow = ToggleRow::create(
+        auto radioRow = FormToggleRow::create(
             "Radio in the menus", w, k,
             [mod] { return mod->getSettingValue<bool>("ventilla-radio"); },
             [mod] {
@@ -320,13 +361,17 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
             }
         );
         radioRow->setTooltip("Ventilla's live radio as the menu music instead of your levels' songs. Off: your songs play and the radio keeps quiet in the menus. The music player has the same switch.");
+        if (auto setting = typeinfo_pointer_cast<BoolSettingV3>(mod->getSetting("ventilla-radio"))) {
+            radioRow->setDefault([setting] { return setting->isDefaultValue(); },
+                                 [setting] { MusicPlayer::get().setRadio(setting->getDefaultValue()); });
+        }
         overlay->addRow(radioRow);
 
         // Ventilla's toggles: its setting key, our label, the tooltip.
         auto theirs = [&](char const* key, char const* label, char const* tooltip) {
             if (!ventillaMod->hasSetting(key)) return;
             std::string k2 = key;
-            auto row = ToggleRow::create(
+            auto row = FormToggleRow::create(
                 label, w, k,
                 [ventillaMod, k2] { return ventillaMod->getSettingValue<bool>(k2); },
                 [ventillaMod, k2] {
@@ -339,7 +384,7 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
             overlay->addRow(row);
         };
         if (ventillaMod->hasSetting("volume")) {
-            overlay->addRow(SliderRow::create(
+            overlay->addRow(FormSliderRow::create(
                 "Radio volume", w, k,
                 [ventillaMod] { return ventillaMod->getSettingValue<int64_t>("volume") / 100.f; },
                 [ventillaMod](float v) { ventillaMod->setSettingValue<int64_t>("volume", int64_t(std::round(v * 100))); },
@@ -381,7 +426,7 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
 #ifdef GEODE_IS_DESKTOP
     // GD's mobile builds have no video options (or keybindings) screen.
     overlay->addSubsection("Display");
-    overlay->addRow(ButtonRow::create("Fullscreen, resolution, texture quality & FPS", w, k, [] {
+    overlay->addRow(FormButtonRow::create("Fullscreen, resolution, texture quality & FPS", w, k, [] {
 #ifdef GEODE_IS_WINDOWS
         showGraphicsDialog();
 #else
@@ -405,7 +450,7 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     ));
     auto accountButton = [&](char const* label, char const* tooltip, bool whenLoggedIn,
                              std::function<void()> action, bool dangerous = false) {
-        auto row = ButtonRow::create(label, w, k, std::move(action), dangerous);
+        auto row = FormButtonRow::create(label, w, k, std::move(action), dangerous);
         row->setTooltip(tooltip);
         row->setShownIf([whenLoggedIn] { return account::loggedIn() == whenLoggedIn; });
         overlay->addRow(row);
@@ -428,7 +473,7 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     addGDs({94, 90, 99});
     overlay->addSubsection("Parental");
     // 2.209 puts these behind its own gate (a sum to solve), so they stay GD's.
-    overlay->addRow(ButtonRow::create("Parental control", w, k, [] {
+    overlay->addRow(FormButtonRow::create("Parental control", w, k, [] {
         if (auto gate = ParentalGateLayer::create()) gate->show();
     }));
     // GD only adds this one for moderators.
@@ -442,7 +487,7 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     overlay->addSubsection("Classic");
     // GD's own options also hold what has no row here: music offset, editor
     // scroll and button rows, "Clear Plat. Saves".
-    overlay->addRow(ButtonRow::create("Open classic GD settings", w, k, [menu] { menu->onOptions(nullptr); }));
+    overlay->addRow(FormButtonRow::create("Open classic GD settings", w, k, [menu] { menu->onOptions(nullptr); }));
     overlay->addSubsection("Misc");
     addGD(95);
     // Whatever this GD version (or another mod) adds that isn't placed above.

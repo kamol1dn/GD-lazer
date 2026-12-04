@@ -214,12 +214,12 @@ void anchorOnGlyph(CCLabelBMFont* label) {
 }
 
 // Greedy word wrap using the label's own measurements.
-CCNode* makeWrappedText(std::string const& text, float size, float maxWidth, ccColor3B color) {
+CCNode* makeWrappedText(std::string const& text, float size, float maxWidth, ccColor3B color, Weight weight) {
     auto holder = CCNode::create();
     std::vector<std::string> lines;
     std::string line, word;
     auto measure = [&](std::string const& s) {
-        auto l = makeText(s, Weight::Regular, size);
+        auto l = makeText(s, weight, size);
         return l->getScaledContentSize().width;
     };
     auto flushWord = [&] {
@@ -247,7 +247,7 @@ CCNode* makeWrappedText(std::string const& text, float size, float maxWidth, ccC
     float lineHeight = size * 1.15f;
     float width = 0;
     for (size_t i = 0; i < lines.size(); i++) {
-        auto l = makeText(lines[i], Weight::Regular, size);
+        auto l = makeText(lines[i], weight, size);
         l->setColor(color);
         l->setAnchorPoint({0, 1});
         l->setPosition({0, -lineHeight * i});

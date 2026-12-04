@@ -24,11 +24,22 @@ public:
     // (radians) turns the gradient, `phase` slides it. Animate both for motion.
     void setGradient(cocos2d::ccColor4B second, float angle, float phase) {
         m_gradient = true;
+        m_linear = false;
         m_fill2 = second;
         m_gradientAngle = angle;
         m_gradientPhase = phase;
     }
-    void clearGradient() { m_gradient = false; }
+    void clearGradient() { m_gradient = false; m_linear = false; }
+    // Plain top-to-bottom gradient (osu!'s ColourInfo.GradientVertical): the
+    // fill colour at the top, `bottom` at the bottom.
+    void setVerticalGradient(cocos2d::ccColor4B top, cocos2d::ccColor4B bottom) {
+        m_gradient = true;
+        m_linear = true;
+        m_fill = top;
+        m_fill2 = bottom;
+    }
+    // Adds itself onto what's behind (osu!'s BlendingParameters.Additive).
+    void setAdditive(bool additive) { m_additive = additive; }
     void setBorder(float width, cocos2d::ccColor4B color) { m_borderWidth = width; m_borderColor = color; }
     // Shadow extends `size` units outside the box, fading from `color`.
     void setShadow(float size, cocos2d::ccColor4B color) { m_shadowSize = size; m_shadowColor = color; }
@@ -57,6 +68,8 @@ protected:
     cocos2d::CCTexture2D* m_texture = nullptr;
     float m_textureShift = 0;
     bool m_gradient = false;
+    bool m_linear = false;
+    bool m_additive = false;
     cocos2d::ccColor4B m_fill2 {255, 255, 255, 255};
     float m_gradientAngle = 0;
     float m_gradientPhase = 0;

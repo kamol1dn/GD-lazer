@@ -45,10 +45,11 @@ SectionHeaderRow* SectionHeaderRow::create(std::string const& title, float width
     auto row = new SectionHeaderRow();
     row->init();
     row->autorelease();
-    row->setContentSize({width, 64 * k});
+    // SettingsSection: the title in 30, the rows starting header_size + 6 below its top.
+    row->setContentSize({width, 36 * k});
     auto text = makeText(title, Weight::Regular, 30 * k);
     text->setAnchorPoint({0, 0.5f});
-    text->setPosition({0, 30 * k});
+    text->setPosition({0, 21 * k});
     row->addChild(text);
     row->m_searchText = lower(title);
     return row;

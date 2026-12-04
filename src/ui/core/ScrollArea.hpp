@@ -18,7 +18,10 @@ public:
     float contentHeight() const { return m_contentHeight; }
 
     float scroll() const { return m_current; }
+    // Where the view is heading (the wheel and drags move this first).
+    float scrollTarget() const { return m_target; }
     void scrollTo(float y, bool animated = true);
+    float maxScroll() const;
 
     // Dragging is driven by the owner's touch handling.
     void beginDrag();
@@ -44,7 +47,6 @@ public:
 
 protected:
     bool init(cocos2d::CCSize size);
-    float maxScroll() const;
 
     cocos2d::CCNode* m_content = nullptr;
     float m_contentHeight = 0;

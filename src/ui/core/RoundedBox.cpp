@@ -53,7 +53,9 @@ void main() {
     float inner = clamp(0.5 - (d + u_border) * u_pxPerUnit, 0.0, 1.0);
 
     vec4 fillColor = u_fill;
-    if (u_grad.x > 0.5) {
+    if (u_grad.x > 1.5) {
+        fillColor = mix(u_fill2, u_fill, clamp(v_pos.y / u_size.y, 0.0, 1.0));
+    } else if (u_grad.x > 0.5) {
         // Two soft waves drifting across each other: a gradient that never sits still.
         vec2 local = v_pos / u_size - 0.5;
         vec2 dir = vec2(cos(u_grad.y), sin(u_grad.y));
@@ -182,7 +184,8 @@ void RoundedBox::draw() {
 
     CC_NODE_DRAW_SETUP();
     fetchUniforms(this->getShaderProgram()->getProgram());
-    ccGLBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    // Premultiplied output: additive keeps adding the colour, never darkens.
+    ccGLBlendFunc(GL_ONE, m_additive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
 
     float alpha = this->getDisplayedOpacity() / 255.f;
     auto tint = this->getDisplayedColor();
@@ -198,7 +201,7 @@ void RoundedBox::draw() {
     glUniform1f(g_uniforms.shadow, m_shadowSize);
     uniformColor(g_uniforms.shadowColor, m_shadowColor, alpha, {255, 255, 255});
 
-    glUniform3f(g_uniforms.grad, m_gradient ? 1.f : 0.f, m_gradientAngle, m_gradientPhase);
+    glUniform3f(g_uniforms.grad, m_gradient ? (m_linear ? 2.f : 1.f) : 0.f, m_gradientAngle, m_gradientPhase);
     if (m_gradient) uniformColor(g_uniforms.fill2, m_fill2, alpha, tint);
 
     glUniform1f(g_uniforms.useTex, m_texture ? 1.f : 0.f);
