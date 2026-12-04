@@ -460,6 +460,7 @@ protected:
 
     float m_previewDelay = -1;     // debounce before the selected song starts
     std::string m_previewPath;     // what's on the music channel
+    bool m_menuSong = false;       // nothing previewed: the menu's song plays on
     bool m_leaving = false;        // back to the menu: the channel is the menu's again
     int m_backgroundRequest = 0;
     float m_enterMs = 0;

@@ -1,5 +1,6 @@
 #include "SongSelectInternal.hpp"
 
+#include "../../audio/MusicPlayer.hpp"
 #include "../../audio/Sfx.hpp"
 #include "../core/MenuCursor.hpp"
 #include "../core/Theme.hpp"
@@ -65,10 +66,31 @@ void SongSelect::update(float dt) {
     if (m_previewDelay >= 0) {
         m_previewDelay -= ms;
         if (m_previewDelay < 0) previewSong();
-    } else if (!m_leaving && !m_previewPath.empty() && !FMODAudioEngine::sharedEngine()->isMusicPlaying(0)) {
-        // The menu's song (not looped, unlike previews) ran out: loop it like one.
-        m_previewPath.clear();
-        previewSong();
+    } else if (!m_leaving) {
+        auto engine = FMODAudioEngine::sharedEngine();
+        bool playing = engine->isMusicPlaying(0);
+        if (!m_previewPath.empty()) {
+            m_menuSong = false;
+            if (!playing) {
+                // The menu's song (not looped, unlike previews) ran out: loop it like one.
+                m_previewPath.clear();
+                previewSong();
+            }
+        } else if (playing) {
+            // Nothing previewed here (a pack's header, a level whose song
+            // isn't downloaded): the menu's song is still the one playing.
+            if (!m_menuSong) {
+                auto track = MusicPlayer::get().current();
+                m_menuSong = track && engine->getActiveMusic(0) == track->path;
+            }
+        } else if (m_menuSong) {
+            // It ran out with nothing here to loop: the menu's player goes on
+            // to its next song, as it would in the menu.
+            m_menuSong = false;
+            auto& player = MusicPlayer::get();
+            player.next();
+            player.handOff();
+        }
     }
 
     auto mouse = geode::cocos::getMousePos();
