@@ -23,8 +23,9 @@ void SongSelect::update(float dt) {
     m_enterMs += ms;
     // GD's mouse dispatcher only feeds its newest delegate, and GD's song widget
     // (or mods extending it) can register one: take the wheel back now and then.
+    // (Not under a popup: its own list is the newest, and keeps the wheel.)
     m_wheelClaimMs += ms;
-    if (m_wheelClaimMs > 500 && !g_overlayOpen) {
+    if (m_wheelClaimMs > 500 && !g_overlayOpen && !popupOnTop()) {
         m_wheelClaimMs = 0;
         auto dispatcher = CCDirector::get()->getMouseDispatcher();
         dispatcher->removeDelegate(this);
@@ -253,7 +254,9 @@ void SongSelect::ccTouchEnded(CCTouch* touch, CCEvent*) {
 }
 
 bool SongSelect::scrollWheel(float y, float) {
-    if (m_starting || Dialog::isOpen() || g_overlayOpen) return false;
+    // A popup over song select (GD's, or another mod's, like Jukebox's song
+    // list) scrolls its own list: the carousel under it stays put.
+    if (m_starting || Dialog::isOpen() || g_overlayOpen || popupOnTop()) return false;
     // Left side: the level details; right side: the carousel.
     if (geode::cocos::getMousePos().x < m_win.width - m_rightW) {
         return m_details && m_details->scrollWheel(y, 0);
