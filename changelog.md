@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.7.1
+
+- Fixed: crash on opening search (browse > search, or song select's browse button) on Windows (thanks illegal-acc for the report)
+- Fixed: deleting a saved level skipping the one after it: the selection moves to the very next level (thanks illegal-acc for the report)
+- Fixed: the mouse wheel scrolling song select's levels behind another mod's popup (Jukebox's song list) instead of the popup (thanks illegal-acc for the report)
+- Fixed: Escape not closing the comments page opened from song select, or cancelling a dialog there (thanks illegal-acc for the report)
+- Fixed: GD's own username showing on the main menu after "refresh login" (thanks illegal-acc for the report)
+- Fixed: the music stopping when the menu's song ended in map packs, gauntlets or an online page: the next song starts, as in the menu (thanks illegal-acc for the report)
+
 ## v0.7.0
 
 - For Geometry Dash 2.2091 with Geode v6.1.0, on Windows and Android. Mac is paused for now (Geode's 2.2091 support for Mac is still missing parts Lazer uses): Mac players stay on v0.6.4. Still on GD 2.2081? Stay on v0.6.4: Lazer's updater there will offer this one and then say it doesn't support your game, which is right. From this version on, the updater only offers releases made for your GD and Geode
