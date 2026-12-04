@@ -30,6 +30,17 @@ void showScene(CCScene* scene) {
     CCDirector::get()->replaceScene(CCTransitionFade::create(0.5f, scene));
 }
 
+// GD runs this again after a login (the account panel's "refresh login"
+// included) and shows its username label and profile button anew: they go
+// back into hiding under our menu.
+void LazerMenuLayer::updateUserProfileButton() {
+    MenuLayer::updateUserProfileButton();
+    if (!m_fields->buttons) return; // GD's own menu, or still inside init (which hides them after)
+    for (auto id : HIDDEN_NODES) {
+        if (auto node = this->getChildByID(id)) node->setVisible(false);
+    }
+}
+
 bool LazerMenuLayer::init() {
     auto mod = Mod::get();
     bool intro = !g_introPlayed && mod->getSettingValue<bool>("enabled") && mod->getSettingValue<bool>("intro");

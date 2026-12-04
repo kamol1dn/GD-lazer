@@ -82,6 +82,7 @@ class $modify(LazerMenuLayer, MenuLayer) {
 
     // Building the menu, its background and the music it follows (MenuLayerHooks.cpp).
     bool init();
+    void updateUserProfileButton();
     void setupBackground();
     void onTrackChanged(lazer::MusicPlayer::Track const* track);
 
