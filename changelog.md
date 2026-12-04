@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7.2
+
+- Fixed: the screen locking up after claiming a weekly or event reward, until the game was closed: the chest opened out of sight and took every tap and the back key. It opens over song select now, and so do a daily's orbs and diamonds (thanks Albertiiiwiii for the report)
+- Fixed: a daily, weekly or event level whose reward is already claimed saying "couldn't reach GD's servers" with no current level: it says when the next one comes (thanks Albertiiiwiii for the report)
+- Fixed: the daily, weekly or event level sometimes not showing on a later visit to its page when it didn't load the first time
+
 ## v0.7.1
 
 - Fixed: crash on opening search (browse > search, or song select's browse button) on Windows (thanks illegal-acc for the report)
