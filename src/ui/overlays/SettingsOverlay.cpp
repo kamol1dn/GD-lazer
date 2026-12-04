@@ -495,7 +495,10 @@ int SettingsOverlay::sidebarButtonAt(CCPoint world) {
 // of the list), and it stays selected until the user scrolls.
 void SettingsOverlay::scrollToSection(int index) {
     if (index < 0 || index >= int(m_sections.size()) || !m_sections[index].visible) return;
-    float target = m_sections[index].top - m_scroll->getContentSize().height * SCROLL_Y_CENTRE;
+    // The section's top goes right under the pinned search bar. osu! leaves a
+    // tenth of the panel above it (the end of the section before, dimmed),
+    // which reads as an empty strip here.
+    float target = m_sections[index].top - m_fixedHeight;
     target = std::clamp(target, 0.f, m_scroll->maxScroll());
     m_scroll->scrollTo(target);
     m_lastClicked = index;
