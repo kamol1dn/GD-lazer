@@ -173,6 +173,10 @@ bool LazerMenuLayer::init() {
     toolbar->setID("toolbar"_spr);
     this->addChild(toolbar, 20);
     m_fields->toolbar = toolbar;
+    toolbar->setCoveredCheck([this] {
+        return lazer::g_overlayOpen || (m_fields->nowPlaying && m_fields->nowPlaying->isOpen())
+            || (m_fields->account && m_fields->account->isOpen());
+    });
 
     toolbar->addLeft({lazer::makeIcon(icon::GEAR, 1), "settings", [this] { this->toggleSettings(); }});
     // Home closes whatever is open (like osu!'s CloseAllOverlays); with nothing open, back one menu.

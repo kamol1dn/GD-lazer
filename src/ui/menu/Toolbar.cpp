@@ -204,11 +204,12 @@ bool Toolbar::init() {
     m_content->setContentSize({win.width, m_height});
     this->addChild(m_content);
 
-    // Soft shadow under the bar (Toolbar.cs gradient).
-    auto shadow = CCLayerGradient::create({0, 0, 0, 150}, {0, 0, 0, 0});
-    shadow->setContentSize({win.width, m_height * 1.5f});
-    shadow->setPosition({0, -m_height * 1.5f});
-    m_content->addChild(shadow, -1);
+    // Soft shadow under the bar (Toolbar.cs gradient). Hidden while a panel
+    // sits under the bar, where osu! has no shadow at all (see update()).
+    m_shadow = CCLayerGradient::create({0, 0, 0, 150}, {0, 0, 0, 0});
+    m_shadow->setContentSize({win.width, m_height * 1.5f});
+    m_shadow->setPosition({0, -m_height * 1.5f});
+    m_content->addChild(m_shadow, -1);
 
     auto bg = CCLayerColor::create(BG);
     bg->setContentSize({win.width, m_height});
@@ -336,6 +337,21 @@ void Toolbar::update(float dt) {
     auto win = CCDirector::sharedDirector()->getWinSize();
     m_content->setPosition({0, win.height - m_height + m_offset.get() * m_height * 2.5f});
     if (m_alpha.get() <= 0.001f && m_alpha.target() <= 0) this->setVisible(false);
+
+    // osu!'s overlays start below the toolbar, which draws nothing over them at
+    // rest: its gradient only shows while the bar is hovered, fading in over
+    // 2500 ms and out over 200 (ToolbarBackground.updateState). Over the plain
+    // menu ours stays as it was; over a panel it follows osu!.
+    auto mouse = geode::cocos::getMousePos();
+    bool hovered = m_offset.get() < 0.5f && mouse.y >= win.height - m_height;
+    bool shown = hovered || !(m_covered && m_covered());
+    if (shown != m_shadowShown) {
+        m_shadowShown = shown;
+        if (shown) m_shadowAlpha.to(1, hovered ? 2500 : 200, Easing::OutQuint);
+        else m_shadowAlpha.to(0, 200, Easing::OutQuint);
+    }
+    m_shadowAlpha.update(dt);
+    m_shadow->setOpacity(toByte(m_shadowAlpha.get()));
 
     // Clock: wall time plus how long the game has been running.
     auto now = std::time(nullptr);

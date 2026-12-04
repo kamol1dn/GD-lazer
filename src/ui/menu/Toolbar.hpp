@@ -63,6 +63,9 @@ public:
     void show();
     void hide();
     float height() const { return m_height; }
+    // Whether a panel or overlay sits under the bar right now: the shadow under
+    // the bar then hides, so it doesn't darken the top of that panel.
+    void setCoveredCheck(std::function<bool()> covered) { m_covered = std::move(covered); }
 
     void update(float dt) override;
 
@@ -82,6 +85,10 @@ protected:
 
     Tweened<float> m_offset {1.f}; // 0 = shown, 1 = fully above the screen
     Tweened<float> m_alpha {0.f};
+    cocos2d::CCLayerGradient* m_shadow = nullptr;
+    Tweened<float> m_shadowAlpha {1.f};
+    bool m_shadowShown = true;
+    std::function<bool()> m_covered;
 };
 
 // Snapshot any node (e.g. a mod's menu button sprite) into a plain sprite.
