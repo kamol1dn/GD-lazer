@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.7.3
+
+- GD's news is a Lazer page: the toolbar's newspaper opens the posts as cards, newest first, with their pictures, GD's colours and emotes, a "new" mark on the ones you haven't read and a play button on videos. Pictures and link buttons ask before opening your browser
+- Settings are sorted into osu!'s sections (General, Appearance, Input, User Interface, Gameplay, Editor, Audio, Graphics, Online, Maintenance), with GD's own options placed by topic beside Lazer's instead of in one long "Other" list
+- Settings look like osu!'s: every option on its own card, wide slider bars, section names beside the sidebar's icons, a search box that stays in place and also searches descriptions, and a button beside a changed option that puts it back to its default
+- The keyboard's media keys work on the menus: next, previous and play/pause (Windows)
+- Starting a level muffles the song while it loads, as osu! does, instead of only fading it out
+- The game turns itself down while its window isn't focused, as osu! does: to 25% unless you change "Master (window inactive)" in Audio settings (Windows)
+- Pausing a level plays osu!'s ambient pause loop under the pause menu, at the interface sounds volume
+- Left alone in song select for ten seconds, the level panels start dancing to the song, until you touch anything ("Dancing panels" in User Interface settings turns it off)
+- Fixed: the scroll-wheel volume meters sliding out, stopping and then vanishing: they fade in and out as one, and line up as osu!'s do instead of overlapping
+- Fixed: icons sitting low in their buttons all over Lazer (the toolbar, sidebars, pills, search boxes)
+- Fixed: buttons under another window still playing their hover sounds
+- Fixed: the toolbar's shadow darkening the top of settings and of other pages open under it
+
 ## v0.7.2
 
 - Fixed: the screen locking up after claiming a weekly or event reward, until the game was closed: the chest opened out of sight and took every tap and the back key. It opens over song select now, and so do a daily's orbs and diamonds (thanks Albertiiiwiii for the report)
