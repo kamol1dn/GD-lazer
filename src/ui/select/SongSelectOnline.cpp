@@ -24,6 +24,21 @@ namespace lazer {
 // moves between its pages.
 
 namespace {
+    // LevelSearchLayer::create, as GD's own: on Windows Geode's create is an
+    // inline copy whose constructor leaves m_noStarSprite unset, and 2.2091's
+    // init reads it before setting it (a crash on opening search). GD's
+    // constructor zeroes every member.
+    LevelSearchLayer* createSearchLayer(int type) {
+        auto layer = new LevelSearchLayer();
+        layer->m_noStarSprite = nullptr;
+        if (layer->init(type)) {
+            layer->autorelease();
+            return layer;
+        }
+        delete layer;
+        return nullptr;
+    }
+
     // Buttons other mods add to GD's search screen (Level Grind's, ...): GD's
     // screen is never shown, so they move to the search page. Found in a
     // fresh hidden LevelSearchLayer by their path of child indices, which is
@@ -61,7 +76,7 @@ namespace {
     // handler may use the screen).
     void searchModAction(std::vector<unsigned> const& path) {
         static Ref<LevelSearchLayer> layer;
-        layer = LevelSearchLayer::create(0);
+        layer = createSearchLayer(0);
         if (!layer) return;
         CCNode* node = layer;
         for (auto i : path) {
@@ -369,7 +384,7 @@ void SongSelect::buildOnlineFilter() {
 
     // Other mods' buttons on GD's search screen, after GD's own controls.
     if (m_request.searchPage) {
-        if (auto scanned = Ref(LevelSearchLayer::create(0))) {
+        if (auto scanned = Ref(createSearchLayer(0))) {
             for (auto& button : scanSearchModButtons(scanned)) {
                 log::debug("Search page mod button: {}", button.id);
                 float h = 28 * k;
