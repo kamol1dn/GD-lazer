@@ -48,8 +48,7 @@ using namespace geode::prelude;
 namespace lazer::volume {
 
 namespace {
-    // osu! sizes (768 px tall screen), scaled by unitScale(). osu! lines the
-    // meters up by their left edges; here their rings share one axis.
+    // osu! sizes (768 px tall screen), scaled by unitScale().
     constexpr float OFFSET = 10.f;            // VolumeOverlay.offset: the margin and spacing
     constexpr float BAND_WIDTH = 300.f;       // the dark fade behind the meters
     constexpr float SMALL_METER = 125.f;      // VolumeMeter circleSize
@@ -61,9 +60,7 @@ namespace {
     constexpr float RING_INNER = 0.75f;       // progress_start_radius
     constexpr float RING_SWEEP = 0.75f;       // the ring covers three quarters of a turn
     constexpr float NUMBER_SIZE = 0.16f;      // of the circle
-    constexpr float FADE_IN_MS = 220.f;       // it slides in from the edge as it fades in
-    constexpr float FADE_OUT_MS = 260.f;      // and back out
-    constexpr float SLIDE = 40.f;             // how far it comes in from
+    constexpr float FADE_MS = 100.f;          // PopIn/PopOut: a plain fade, no movement
     constexpr float HIDE_MS = 1000.f;         // schedulePopOut
     constexpr float VOLUME_TWEEN_MS = 400.f;  // DisplayVolume follows the volume
     constexpr float SELECT_MS = 500.f;        // transition_length
@@ -187,19 +184,17 @@ namespace {
             this->addChild(band);
 
             // The meters, stacked and centred on the screen's height, their
-            // rings on one axis (the small ones are moved in to the big one's).
-            float total = 0, widest = 0;
-            for (auto& c : m_channels) {
-                total += c.size * k;
-                widest = std::max(widest, c.size * k);
-            }
+            // left edges one offset in from the screen's (osu!'s fill flow,
+            // CentreLeft with a left margin).
+            float total = 0;
+            for (auto& c : m_channels) total += c.size * k;
             total += OFFSET * k * (m_channels.size() - 1);
             float y = win.height / 2 + total / 2;
             for (size_t i = 0; i < m_channels.size(); i++) {
                 auto& c = m_channels[i];
                 float size = c.size * k;
                 y -= size / 2;
-                buildMeter(m_meters[i], c, size, {OFFSET * k + (widest - size) / 2, y}, k);
+                buildMeter(m_meters[i], c, size, {OFFSET * k, y}, k);
                 y -= size / 2 + OFFSET * k;
             }
             select(MUSIC, false);
@@ -211,7 +206,6 @@ namespace {
         // The meter under the mouse, -1 for none (while shown).
         int meterAt(CCPoint p) const {
             if (!m_visible) return -1;
-            p.x += SLIDE * m_k * m_slide.get(); // while it slides
             for (size_t i = 0; i < m_meters.size(); i++) {
                 auto& m = m_meters[i];
                 auto pos = m.root->getPosition();
@@ -241,8 +235,7 @@ namespace {
                 select(MUSIC, false);
                 for (auto& m : m_meters) m.display.set(m.channel->get());
                 m_visible = true;
-                m_alpha.to(1.f, FADE_IN_MS, Easing::OutQuint);
-                m_slide.to(0.f, FADE_IN_MS * 1.5f, Easing::OutQuint);
+                m_alpha.to(1.f, FADE_MS, Easing::None);
             }
             m_hideIn = HIDE_MS;
         }
@@ -250,8 +243,7 @@ namespace {
         void hide() {
             if (!m_visible) return;
             m_visible = false;
-            m_alpha.to(0.f, FADE_OUT_MS, Easing::OutQuint);
-            m_slide.to(1.f, FADE_OUT_MS, Easing::OutQuint);
+            m_alpha.to(0.f, FADE_MS, Easing::None);
         }
 
         // One wheel event, in notches (positive = up). The first while hidden
@@ -299,15 +291,14 @@ namespace {
             m_lastMouse = mouse;
 
             m_alpha.update(dt);
-            m_slide.update(dt);
+            // Cascades to every part of every meter: they fade as one.
             this->setOpacity(static_cast<GLubyte>(std::round(m_alpha.get() * 255)));
-            this->setPositionX(-SLIDE * m_k * m_slide.get());
             for (auto& m : m_meters) {
                 m.display.update(dt);
                 m.scale.update(dt);
                 m.glow.update(dt);
                 m.root->setScale(m.scale.get());
-                m.glowBox->setOpacity(static_cast<GLubyte>(std::round(m.glow.get() * m_alpha.get() * 255)));
+                m.glowBox->setOpacity(static_cast<GLubyte>(std::round(m.glow.get() * 255)));
                 float v = std::clamp(m.display.get(), 0.f, 1.f);
                 m.arc->setArc(0.5f, v * RING_SWEEP);
                 m.arcGlow->setArc(0.5f, v * RING_SWEEP);
@@ -326,7 +317,7 @@ namespace {
     private:
         struct Meter {
             Channel const* channel = nullptr;
-            CCNode* root = nullptr;
+            CCNodeRGBA* root = nullptr;
             RoundedBox* glowBox = nullptr;
             RingArc* arc = nullptr;
             RingArc* arcGlow = nullptr;
@@ -339,40 +330,44 @@ namespace {
 
         void buildMeter(Meter& m, Channel const& c, float size, CCPoint leftCentre, float k) {
             m.channel = &c;
-            // The root's left edge is at leftCentre; it scales about that edge.
-            m.root = CCNode::create();
+            // The root's left edge is at leftCentre; it scales about that
+            // edge. RGBA so the overlay's fade reaches everything in it.
+            m.root = CCNodeRGBA::create();
+            m.root->setCascadeOpacityEnabled(true);
             m.root->setAnchorPoint({0, 0.5f});
             m.root->setPosition(leftCentre);
             this->addChild(m.root);
+            // Everything below sits on the root's vertical centre.
+            float cy = size / 2;
 
             // The dark disc, its glow while selected, and the ring on it.
             auto disc = RoundedBox::create({size, size}, size / 2, GRAY1);
-            disc->setPosition({size / 2, 0});
+            disc->setPosition({size / 2, cy});
             m.root->addChild(disc);
             m.glowBox = RoundedBox::create({size, size}, size / 2, {0, 0, 0, 0});
             m.glowBox->setShadow(OFFSET * k, {c.color.r, c.color.g, c.color.b, 80});
-            m.glowBox->setPosition({size / 2, 0});
+            m.glowBox->setPosition({size / 2, cy});
             m.glowBox->setOpacity(0);
             m.root->addChild(m.glowBox, -1);
 
             float outer = size * RING_OUTER, thickness = size * (RING_OUTER - RING_INNER) / 2;
             m.arcGlow = RingArc::create(outer, thickness, {c.color.r, c.color.g, c.color.b, 0});
             m.arcGlow->setGlow(thickness * 3.f, {c.color.r, c.color.g, c.color.b, 200});
-            m.arcGlow->setPosition({size / 2, 0});
+            m.arcGlow->setPosition({size / 2, cy});
             m.root->addChild(m.arcGlow, 1);
             m.arc = RingArc::create(outer, thickness, WHITE);
-            m.arc->setPosition({size / 2, 0});
+            m.arc->setPosition({size / 2, cy});
             m.root->addChild(m.arc, 2);
 
             m.number = makeText("0", Weight::Bold, size * NUMBER_SIZE * 1.3f);
-            m.number->setPosition({size / 2, 0});
+            m.number->setPosition({size / 2, cy});
             m.root->addChild(m.number, 3);
 
             // Its name, in a pill to the right.
             auto name = makeText(c.name, Weight::Bold, 15 * k);
             float labelW = name->getScaledContentSize().width + 2 * LABEL_MARGIN * k, labelH = LABEL_HEIGHT * k;
             auto label = RoundedBox::create({labelW, labelH}, LABEL_RADIUS * k, GRAY1);
-            label->setPosition({size + OFFSET * k + labelW / 2, 0});
+            label->setPosition({size + OFFSET * k + labelW / 2, cy});
             m.root->addChild(label);
             name->setPosition(label->getPosition());
             m.root->addChild(name, 1);
@@ -396,7 +391,6 @@ namespace {
         bool m_visible = false;
         float m_k = 1;
         Tweened<float> m_alpha {0.f};
-        Tweened<float> m_slide {1.f};          // 0 in place, 1 tucked past the edge
         float m_hideIn = 0;
         float m_acceleration = 1.f;
         float m_accelerationIn = 0;
