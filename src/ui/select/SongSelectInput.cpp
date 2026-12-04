@@ -269,8 +269,13 @@ bool SongSelect::scrollWheel(float y, float) {
 }
 
 void SongSelect::keyDown(enumKeyCodes key, double timestamp) {
-    // A dialog or an overlay (the comments page) has the keys, and handles Escape itself.
-    if (Dialog::isOpen() || g_overlayOpen) return;
+    // A dialog or an overlay (the comments page) has the keys. Neither hears
+    // the keyboard itself, only back presses: Escape still goes on as one
+    // (CCLayer::keyDown), which reaches whichever of them is on top.
+    if (Dialog::isOpen() || g_overlayOpen) {
+        if (key == KEY_Escape) CCLayer::keyDown(key, timestamp);
+        return;
+    }
     // Typing a page number: its box has the keys. GD's text inputs don't
     // report Enter (its delegate's enterPressed never fires): it's taken here.
     if (m_pageInputOpen) {
