@@ -34,6 +34,10 @@ public:
 
     void update(float dt) override;
 
+    // osu!'s pause loop plays while the menu is up, whatever takes it away.
+    void onEnter() override;
+    void onExit() override;
+
     // Touches on the sliders (everything else is the menu's).
     void registerWithTouchDispatcher() override;
     bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) override;

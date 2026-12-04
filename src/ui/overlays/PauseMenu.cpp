@@ -1,5 +1,6 @@
 #include "PauseMenu.hpp"
 
+#include "../../audio/PauseLoop.hpp"
 #include "../../audio/Sfx.hpp"
 #include "../core/RoundedBox.hpp"
 #include "../core/Text.hpp"
@@ -492,6 +493,16 @@ void PauseMenu::ccTouchEnded(CCTouch*, CCEvent*) {
 
 void PauseMenu::ccTouchCancelled(CCTouch*, CCEvent*) {
     m_draggingSlider = nullptr;
+}
+
+void PauseMenu::onEnter() {
+    CCLayerRGBA::onEnter();
+    pauseloop::start();
+}
+
+void PauseMenu::onExit() {
+    pauseloop::stop();
+    CCLayerRGBA::onExit();
 }
 
 void PauseMenu::update(float dt) {

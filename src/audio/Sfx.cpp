@@ -74,7 +74,7 @@ namespace {
         return load(pathFor(name), false);
     }
 
-    FMOD::Channel* playSound(FMOD::Sound* sound, float frequency, float volume, unsigned startMs = 0) {
+    FMOD::Channel* playSound(FMOD::Sound* sound, float frequency, float volume, unsigned startMs = 0, bool loop = false) {
         auto target = group();
         if (!sound || !target) return nullptr;
         FMOD::Channel* channel = nullptr;
@@ -82,16 +82,16 @@ namespace {
         channel->setVolume(volume);
         channel->setPitch(frequency);
         if (startMs > 0) channel->setPosition(startMs, FMOD_TIMEUNIT_MS);
+        if (loop) {
+            channel->setMode(FMOD_LOOP_NORMAL);
+            channel->setLoopCount(-1);
+        }
         channel->setPaused(false);
         return channel;
     }
 
     FMOD::Channel* playOnGroup(char const* name, float frequency, float volume) {
         return playSound(soundFor(name), frequency, volume);
-    }
-
-    float uiVolume() {
-        return Mod::get()->getSettingValue<int64_t>("ui-sound-volume") / 100.f;
     }
 
     // With another window in front GD still gets the mouse's position, so
@@ -112,6 +112,10 @@ namespace {
     }
 }
 
+float uiVolume() {
+    return Mod::get()->getSettingValue<int64_t>("ui-sound-volume") / 100.f;
+}
+
 void play(char const* name, float pitchVariation, float frequency) {
     float volume = uiVolume();
     if (volume <= 0.f || !windowFocused() || !debounce(name)) return;
@@ -128,6 +132,10 @@ FMOD::Channel* playCue(char const* name) {
     float volume = uiVolume();
     if (volume <= 0.f) return nullptr;
     return playOnGroup(name, 1.f, volume);
+}
+
+FMOD::Channel* playLoop(char const* name, float volume) {
+    return playSound(soundFor(name), 1.f, volume, 0, true);
 }
 
 void preloadFile(std::string const& path) {

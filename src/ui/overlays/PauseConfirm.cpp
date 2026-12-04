@@ -2,6 +2,7 @@
 // level?" check (GD's Confirm Exit option) as one of osu!'s dialogs instead
 // of GD's alert.
 
+#include "../../audio/PauseLoop.hpp"
 #include "../core/Text.hpp"
 #include "Dialog.hpp"
 #include "PauseMenu.hpp"
@@ -56,6 +57,28 @@ class $modify(LazerPauseLayer, PauseLayer) {
             {"Let me out!", lazer::Dialog::Kind::Ok, [self] { self->onQuit(nullptr); }},
             {"Just a little more...", lazer::Dialog::Kind::Cancel, nullptr},
         });
+    }
+
+    // Leaving the level stops osu!'s pause loop at once (Player.OnExiting's
+    // StopAllSamples); resuming fades it, as the menu goes.
+    void onQuit(CCObject* sender) {
+        lazer::pauseloop::stopNow();
+        PauseLayer::onQuit(sender);
+    }
+
+    void onRestart(CCObject* sender) {
+        lazer::pauseloop::stopNow();
+        PauseLayer::onRestart(sender);
+    }
+
+    void onRestartFull(CCObject* sender) {
+        lazer::pauseloop::stopNow();
+        PauseLayer::onRestartFull(sender);
+    }
+
+    void onEdit(CCObject* sender) {
+        lazer::pauseloop::stopNow();
+        PauseLayer::onEdit(sender);
     }
 
     // The dialog takes Escape (cancel) and keys: the pause menu underneath

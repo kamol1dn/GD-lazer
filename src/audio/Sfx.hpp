@@ -50,6 +50,11 @@ namespace sound {
     inline constexpr char const* DIALOG_DANGEROUS_SELECT = "ui-dialog-dangerous-select";
 }
 
+// Gameplay samples (osu.Game.Resources/Samples/Gameplay).
+namespace gameplay {
+    inline constexpr char const* PAUSE_LOOP = "gameplay-pause-loop";
+}
+
 // Outro audio, from osu-resources: the "see you next time" voice line.
 namespace cue {
     inline constexpr char const* SEEYA = "intro-seeya";
@@ -57,12 +62,19 @@ namespace cue {
     inline constexpr char const* INTRO = "intro-triangles";
 }
 
+// The "Interface sounds" setting, 0-1.
+float uiVolume();
+
 // Loads a sound now, so its first play doesn't stall the frame decoding it.
 void preload(char const* name);
 
 // Plays a cue (no debounce, no pitch variation) at the UI sound volume, and
 // gives back its channel (null when it didn't play), to follow its position.
 FMOD::Channel* playCue(char const* name);
+
+// Plays `name` looping forever at `volume` (whatever the setting), for the
+// caller to fade and stop through its channel.
+FMOD::Channel* playLoop(char const* name, float volume);
 
 // The same for an audio file by path (one of GD's songs), streamed rather
 // than decoded whole, from `startMs` in. preloadFile opens it ahead of time.
