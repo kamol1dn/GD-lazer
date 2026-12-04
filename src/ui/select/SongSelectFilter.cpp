@@ -199,6 +199,17 @@ void SongSelect::reloadEntries() {
         rebuildPackEntries();
         m_hasSelection = false; // the old rows are gone: found again by ID
     } else {
+        // The indices are about to change (a deleted level moves every one
+        // after it up): the selected level is found again by ID, not by the
+        // old index, which would now be the level after it.
+        if (m_hasSelection && m_selected < m_visible.size() && m_visible[m_selected] < m_entries.size()) {
+            auto const& e = m_entries[m_visible[m_selected]];
+            auto& r = remembered();
+            r.selectedId = e.id;
+            r.selectedOfficial = e.official;
+            r.selectedHeader = e.packHeader;
+        }
+        m_hasSelection = false;
         m_entries = levels::all(m_kind);
     }
     applyFilter();
