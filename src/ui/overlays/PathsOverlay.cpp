@@ -543,7 +543,19 @@ void PathsOverlay::activate() {
 void PathsOverlay::claim() {
     if (rank(m_selected) < RANKS || chestClaimed(m_selected)) return;
     // GD's reward popup: it hands the chest over and plays its unlocking.
+#ifdef GEODE_IS_MACOS
+    // 2.2091's Mac bindings have no GJPathRewardPopup::create (GD inlines it there):
+    // build it the way the Windows binding's inline create does.
+    auto popup = new GJPathRewardPopup();
+    if (!popup->init(m_selected)) {
+        delete popup;
+        return;
+    }
+    popup->autorelease();
+    popup->show();
+#else
     if (auto popup = GJPathRewardPopup::create(m_selected)) popup->show();
+#endif
 }
 
 void PathsOverlay::playUnlocked() {
