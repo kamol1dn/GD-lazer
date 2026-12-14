@@ -368,7 +368,12 @@ void ShopOverlay::select(Item const& item) {
     }
     // Its button is gone: what the button does, through GD's pieces.
     if (balance() < item.price) {
+#ifdef GEODE_IS_MACOS
+        // GD inlines showCantAffordMessage on Mac, so 2.2091's bindings can't call it.
+        FLAlertLayer::create("Not enough", "You can't afford this item yet.", "OK")->show();
+#else
         m_shop->showCantAffordMessage(item.item.data());
+#endif
         return;
     }
     if (auto popup = PurchaseItemPopup::create(item.item.data())) {

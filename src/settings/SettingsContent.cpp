@@ -337,6 +337,8 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
     }));
     // GD's own settings open this through OptionsLayer::onSoundtracks, which
     // hides that layer first and crashes when the layer was never shown.
+    // The 2.2091 bindings have no Mac address for SongsLayer::create: no row there.
+#ifndef GEODE_IS_MACOS
     overlay->addRow(FormButtonRow::create("Soundtracks", w, k, [] {
         // The way GD shows its drop-down layers (GJMoreGamesLayer): into the
         // scene first, then the slide-in.
@@ -345,6 +347,7 @@ void buildSettings(SettingsOverlay* overlay, MenuLayer* menu, MenuBackground* ba
         CCDirector::get()->getRunningScene()->addChild(layer, 100);
         layer->showLayer(false);
     }));
+#endif
     addGDs({33, 18, 83});
     overlay->addSubsection("Quality");
     addGDs({142, 159, 144});
